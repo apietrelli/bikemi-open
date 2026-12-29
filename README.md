@@ -70,5 +70,3 @@ Contains data under the [Norwegian Licence for Open Government Data (NLOD) 2.0](
  
 The data has been modified: snapshots were converted to Parquet and aggregated by hour. These derived datasets are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); please keep the BikeMi attribution above.
  
-Code is released under the MIT License.
- 
