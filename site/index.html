@@ -59,7 +59,9 @@
   @media (max-width:700px){
     body{display:block;height:auto}
     header{gap:6px 8px;padding:8px}
-    header b{font-size:15px}
+    header b{font-size:14px}
+    header .spazio{display:block}
+    header a,#b-tema,#b-filtri{font-size:12px;padding:5px 6px}
     #stato,.lungo,#kpi .sub{display:none}
     #sel-periodo,#periodo{font-size:12px}
     [role=group][aria-label=Periodo]{order:1;flex-basis:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -84,7 +86,7 @@
 <body>
 <header>
   <button id="b-filtri" aria-pressed="true">Filtri</button>
-  <b>BikeMi Mobility Explorer</b>
+  <b>BikeMi <span class="lungo">Mobility </span>Explorer</b>
   <span class="muted" id="stato" role="status">Carico i dati…</span>
   <span role="group" aria-label="Periodo">
     <button data-periodo="ieri" aria-pressed="false">Ieri</button>
