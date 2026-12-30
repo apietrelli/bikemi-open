@@ -1,275 +1,103 @@
 <!doctype html>
-<html lang="it">
+<html lang="it" data-tema="scuro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BikeMi: le stazioni critiche</title>
+<title>BikeMi Mobility Explorer</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="stile.css">
+<style>
+  :root{--bg:#0b1526;--sup:#111f36;--ink:#eef3fa;--muted:#98a7bd;--riga:#24344f;--acc:#2ec4c9;--ko:#ff6b5e;--av:#f2b134}
+  [data-tema=chiaro]{--bg:#eef1f5;--sup:#fff;--ink:#101828;--muted:#5b6678;--riga:#d9dee7;--acc:#087f85;--ko:#c0362c;--av:#9a6400}
+  *{box-sizing:border-box}
+  body{margin:0;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+  header,footer{background:var(--sup);padding:8px 12px;border-color:var(--riga);border-style:solid;border-width:0}
+  header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;border-bottom-width:1px}
+  header b{font-size:16px} footer{border-top-width:1px}
+  a{color:var(--acc)} .muted{color:var(--muted);font-size:12px} .spazio{flex:1}
+  button,select,input{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--riga);border-radius:6px;padding:5px 9px}
+  button{cursor:pointer} :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+  button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+  .centro{position:relative;display:flex;min-height:0}
+  aside{width:260px;overflow-x:hidden;overflow-y:auto;background:var(--sup);padding:12px;flex:none}
+  aside.destra{width:330px} aside[hidden]{display:none}
+  aside label{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;margin-bottom:10px;color:var(--muted);font-size:12px}
+  aside label.riga{display:flex;gap:6px;align-items:center}
+  #mappa{flex:1;min-width:0}
+  #legenda{position:absolute;bottom:26px;left:272px;background:var(--sup);border:1px solid var(--riga);border-radius:8px;padding:8px 10px;font-size:12px;pointer-events:none}
+  .senza-sx #legenda{left:12px}
+  #legenda i{display:block;width:180px;height:9px;border-radius:5px;margin:4px 0}
+  .stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+  .stat div{border:1px solid var(--riga);border-radius:8px;padding:7px}
+  .stat b{display:block;font-size:19px}
+  .barra{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--riga);margin:4px 0}
+  h2{font-size:15px;margin:0} h3{font-size:13px;margin:14px 0 4px}
+  svg{display:block;width:100%;height:auto} svg text{fill:var(--muted);font-size:10px}
+  .comandi{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  #cursore{flex:1;min-width:160px;accent-color:var(--acc)}
+  #rete{height:44px;cursor:pointer;margin-top:4px}
+  #mappa{background:var(--bg);z-index:0}
+  [data-tema=scuro] .leaflet-tile{filter:grayscale(.8) brightness(.55)}
+  #legenda{z-index:1}
+  .st{display:grid;place-items:center;border-radius:50%;border:1.5px solid #fff;color:#fff;font:700 11px system-ui;text-shadow:0 0 3px #000,0 0 3px #000}
+  .st.sel{border:4px solid var(--acc)}
+  .gr{display:grid;place-items:center;border-radius:50%;background:#2a3f63;border:2px solid var(--acc);color:#fff;font:600 11px system-ui}
+  @media (max-width:900px){
+    aside{position:absolute;top:0;bottom:0;left:0;z-index:2;box-shadow:0 0 20px #0008}
+    aside.destra{left:auto;right:0;width:min(330px,100%)}
+    #legenda{left:8px}
+  }
+</style>
 </head>
 <body>
-<main>
-  <h1>BikeMi: le stazioni critiche</h1>
-  <div class="muted" id="stato">Carico i dati…</div>
-  <p><a href="metodo.html">Come si calcolano i KPI</a> · <a href="explorer.html">Mappa interattiva nel tempo</a></p>
-  <div id="contenuto" hidden>
-    <div class="filtri">
-      <label>Vista<select id="f-vista">
-        <option value="liberi">Stalli liberi (quanto sono vuote)</option>
-        <option value="sat">Saturazione (quanto sono piene)</option></select></label>
-      <label>Ordina classifica per<select id="f-ordine">
-        <option value="v">Valore della vista</option><option value="crit">Tempo in criticità</option></select></label>
-      <label>Giorni<select id="f-giorni">
-        <option value="">Tutti</option><option value="feriali">Lunedì–venerdì</option><option value="weekend">Sabato e domenica</option></select></label>
-      <label>Fascia oraria<select id="f-fascia">
-        <option value="">Tutto il giorno</option><option value="7,10">Mattina 7–10</option><option value="10,17">Giorno 10–17</option>
-        <option value="17,20">Sera 17–20</option><option value="20,7">Notte 20–7</option></select></label>
-    </div>
-    <div class="tiles">
-      <div class="card">Tempo senza bici<b id="k-vuota"></b><a href="metodo.html#vuota">come si calcola</a></div>
-      <div class="card">Tempo senza posti<b id="k-piena"></b><a href="metodo.html#piena">come si calcola</a></div>
-      <div class="card">Tempo senza e-bike<b id="k-ebike"></b><a href="metodo.html#ebike">come si calcola</a></div>
-      <div class="card">Stazioni critiche oltre il 25% del tempo<b id="k-oltre"></b><a href="metodo.html#oltre">come si calcola</a></div>
-      <div class="card">Ore al giorno in blocchi critici di almeno 1 ora<b id="k-blocchi"></b><a href="metodo.html#blocchi">come si calcola</a></div>
-      <div class="card">Ultimi 7 giorni contro i precedenti<b id="k-trend"></b><a href="metodo.html#trend">come si calcola</a></div>
-    </div>
-    <div class="corpo">
-      <div class="card">
-        <div id="mappa"></div>
-        <div class="scala muted">0% <i></i> <span id="leg"></span></div>
-      </div>
-      <div class="card">
-        <h2 id="titolo-lista"></h2>
-        <div class="lista"><table id="classifica"></table></div>
-      </div>
-    </div>
-    <p><span id="scelta" class="muted"></span> <button id="tutte" hidden>Torna a tutte le stazioni</button></p>
-    <div class="card sotto"><h2 id="t-heat"></h2><div class="tabella"><div id="g-heat" style="min-width:620px"></div></div>
-      <div class="muted"><span id="scala-heat"></span> Ignora i filtri giorni e fascia.</div></div>
-    <div class="card sotto"><h2 id="t-giorni"></h2><div id="g-giorni"></div></div>
-    <div class="card sotto"><h2>Bici in uso (stima), tutta la rete, per ora</h2><div id="g-uso-ore"></div>
-      <h2>Bici in uso (stima), media per giorno</h2><div id="g-uso-giorni"></div>
-      <div class="muted">Riguarda sempre tutta la rete e tutto il giorno. <a href="metodo.html#uso">Come si stima</a></div></div>
+<header>
+  <button id="b-filtri" aria-pressed="true">Filtri</button>
+  <b>BikeMi Mobility Explorer</b>
+  <span class="muted" id="stato" role="status">Carico i dati…</span>
+  <span class="spazio"></span>
+  <a href="kpi.html">Dashboard KPI</a>
+  <button id="b-tema">Tema chiaro</button>
+  <div id="periodo" style="flex-basis:100%">Aggiornamento: una volta al giorno.</div>
+</header>
+<div class="centro" id="centro">
+  <aside id="filtri" aria-label="Filtri">
+    <label>Cerca stazione<input id="cerca" list="elenco" placeholder="Nome o numero"><datalist id="elenco"></datalist></label>
+    <label>Colore della mappa<select id="metrica"></select></label>
+    <label>Stato<select id="f-stato"><option value="">Tutte</option><option value="on">Solo operative</option><option value="off">Solo non operative</option></select></label>
+    <label>Saturazione da <span id="v-min"></span><input type="range" id="occ-min" min="0" max="100" value="0"></label>
+    <label>Saturazione fino a <span id="v-max"></span><input type="range" id="occ-max" min="0" max="100" value="100"></label>
+    <label>Giorni (solo metriche storiche)<select id="f-giorni"><option value="">Tutti</option><option value="fer">Lunedì–venerdì</option><option value="we">Sabato e domenica</option></select></label>
+    <label>Soglia "poche bici" %<input type="number" id="s-basso" min="0" max="100" value="10"></label>
+    <label>Soglia "quasi piena" %<input type="number" id="s-alto" min="0" max="100" value="90"></label>
+    <label class="riga"><input type="checkbox" id="f-capacita">Dimensione per capacità</label>
+    <label class="riga"><input type="checkbox" id="f-cluster" checked>Raggruppa a zoom basso</label>
+    <button id="b-tutte">Inquadra tutte</button>
+    <button id="b-reset">Ripristina</button>
+    <h3>In questo istante</h3>
+    <div class="stat" id="rete-ora"></div>
+    <h3>Qualità dei dati</h3>
+    <div class="muted" id="qualita"></div>
+    <p class="muted">Contiene dati distribuiti da <a href="https://bikemi.com/en/open-data/realtime">BikeMi</a> (NLOD 2.0), modificati. CC BY 4.0. Progetto non affiliato a BikeMi.</p>
+  </aside>
+  <div id="mappa"></div>
+  <div id="legenda" hidden></div>
+  <aside class="destra" id="scheda" aria-label="Dettaglio stazione" hidden></aside>
+</div>
+<footer>
+  <div class="comandi">
+    <button id="b-inizio" title="Torna all'inizio del giorno">⏮</button>
+    <button id="b-prec" title="Rilevazione precedente">◀</button>
+    <button id="b-play">▶ Play</button>
+    <button id="b-succ" title="Rilevazione successiva">▶▏</button>
+    <select id="velocita" aria-label="Velocità"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option><option value="8">8x</option></select>
+    <input type="date" id="giorno" aria-label="Giorno">
+    <select id="ora" aria-label="Ora"></select>
+    <select id="preset" aria-label="Fascia di riproduzione"><option value="0,24">Giornata intera</option><option value="6,12">Mattina</option><option value="12,18">Pomeriggio</option><option value="18,24">Sera</option></select>
+    <input type="range" id="cursore" min="0" value="0" aria-label="Linea del tempo">
   </div>
-  <p class="muted">Contiene dati distribuiti da <a href="https://bikemi.com/en/open-data/realtime">BikeMi</a>
-  con licenza NLOD 2.0, modificati (convertiti in Parquet e aggregati). CC BY 4.0.
-  Progetto personale non affiliato a BikeMi.</p>
-</main>
+  <svg id="rete" viewBox="0 0 960 44" preserveAspectRatio="none" role="img" aria-label="Bici disponibili in rete nel giorno scelto"></svg>
+  <div class="muted" id="nota-rete"></div>
+</footer>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="module">
-import * as duckdb from "https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm";
-const $ = id => document.getElementById(id);
-const num = v => v == null ? "–" : Number(v).toLocaleString("it-IT", { maximumFractionDigits: 1 });
-// stazione 1942: senza nome e sempre vuota
-const DATI = "(SELECT * FROM 'last30d.parquet' WHERE station_id <> '1942')";
-
-async function apriDb() {
-  const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
-  const url = URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker}");`], { type: "text/javascript" }));
-  const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), new Worker(url));
-  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
-  const risposta = await fetch("data/last_30d.parquet", { cache: "no-cache" });
-  if (!risposta.ok) throw new Error(`dati non trovati (${risposta.status})`);
-  await db.registerFileBuffer("last30d.parquet", new Uint8Array(await risposta.arrayBuffer()));
-  const conn = await db.connect();
-  await conn.query("INSTALL icu; LOAD icu;");
-  return conn;
-}
-
-function riga(tabella, celle, tag = "td") {
-  const tr = tabella.insertRow();
-  for (const c of celle) {
-    const td = document.createElement(tag);
-    if (c instanceof Node) td.append(c); else td.textContent = c;
-    tr.append(td);
-  }
-  return tr;
-}
-
-// scala sequenziale a una tinta
-const STOP = [[253,224,221],[244,135,126],[179,38,30],[92,10,6]];
-function colore(p, max) {
-  const t = Math.max(0, Math.min(p / max, 1)) * (STOP.length - 1), i = Math.min(Math.floor(t), STOP.length - 2), f = t - i;
-  return `rgb(${STOP[i].map((c, k) => Math.round(c + (STOP[i + 1][k] - c) * f)).join(",")})`;
-}
-
-const svg = (W, H, s, nome) => `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${nome}">${s}</svg>`;
-const testoSvg = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
-
-function linea(id, punti, unita, nome, daZero = true) {
-  const W = 1100, H = 220, L = 48, R = 12, B = 22, T = 8;
-  if (!punti.length) { $(id).textContent = "Nessun dato per questi filtri."; return; }
-  const max = Math.max(...punti.map(p => p.v), 1), min = daZero ? 0 : Math.min(...punti.map(p => p.v));
-  const x = i => L + i * (W - L - R) / Math.max(punti.length - 1, 1), y = v => H - B - ((v - min) / (max - min || 1)) * (H - B - T);
-  let s = "";
-  for (const f of [0, .5, 1])
-    s += `<line x1="${L}" x2="${W - R}" y1="${y(min + (max - min) * f)}" y2="${y(min + (max - min) * f)}" stroke="var(--grid)"/>`
-       + `<text x="${L - 6}" y="${y(min + (max - min) * f) + 4}" text-anchor="end">${num(min + (max - min) * f)}${unita}</text>`;
-  s += `<polyline fill="none" stroke="var(--acc)" stroke-width="2" points="${punti.map((p, i) => `${x(i)},${y(p.v)}`).join(" ")}"/>`;
-  punti.forEach((p, i) => {
-    s += `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="var(--acc)"><title>${testoSvg(p.x)}: ${num(p.v)}${unita}</title></circle>`;
-    if (i % Math.ceil(punti.length / 12) === 0) s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${testoSvg(p.x)}</text>`;
-  });
-  $(id).innerHTML = svg(W, H, s, nome);
-}
-
-function heatmap(celle) {
-  const L = 36, c = 44, r = 26, nomi = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
-  const min = Math.min(...celle.map(o => o.v)), max = Math.max(...celle.map(o => o.v));
-  let s = nomi.map((n, i) => `<text x="0" y="${i * r + 17}">${n}</text>`).join("");
-  for (let h = 0; h < 24; h++) s += `<text x="${L + h * c + c / 2}" y="${7 * r + 14}" text-anchor="middle">${h}</text>`;
-  for (const o of celle)
-    s += `<rect x="${L + o.h * c}" y="${(o.g - 1) * r}" width="${c - 2}" height="${r - 2}" rx="3" fill="${colore(o.v - min, max - min || 1)}">`
-       + `<title>${nomi[o.g - 1]} ore ${o.h}: ${num(o.v)}%</title></rect>`;
-  $("scala-heat").textContent = `Dal colore più chiaro (${num(min)}%) al più scuro (${num(max)}%): la scala si adatta ai valori mostrati.`;
-  $("g-heat").innerHTML = svg(L + 24 * c, 7 * r + 20, s, "Valori per giorno della settimana e ora");
-}
-
-async function main() {
-  const conn = await apriDb();
-  const q = async sql => (await conn.query(sql)).toArray().map(r => r.toJSON());
-  await conn.query(`CREATE TABLE r AS
-    SELECT station_id::VARCHAR id, name::VARCHAR nome, lat::DOUBLE lat, lon::DOUBLE lon, timestamp ts,
-           capacity::INTEGER cap, bikes_available::INTEGER bici, docks_available::INTEGER posti,
-           (coalesce(ebike::INTEGER, 0) + coalesce(ebike_childseat::INTEGER, 0)) ebici,
-           coalesce(is_renting, true) AND coalesce(is_returning, true) AND coalesce(is_installed, true) attiva,
-           hour(timezone('Europe/Rome', timestamp)) ora,
-           isodow(timezone('Europe/Rome', timestamp)) giorno,
-           timezone('Europe/Rome', timestamp)::DATE AS giornata,
-           to_timestamp(floor(epoch(timestamp) / 900) * 900) slot
-    FROM ${DATI}`);
-  // solo stazioni attive; i blocchi sono sequenze critiche senza buchi oltre 20 minuti
-  await conn.query(`CREATE TABLE s AS
-    WITH a AS (SELECT *, bici = 0 OR posti = 0 AS crit FROM r WHERE attiva),
-    b AS (SELECT *, CASE WHEN crit IS DISTINCT FROM lag(crit) OVER w
-                           OR ts - lag(ts) OVER w > INTERVAL 20 MINUTE THEN 1 ELSE 0 END nuovo
-          FROM a WINDOW w AS (PARTITION BY id ORDER BY ts)),
-    c AS (SELECT *, sum(nuovo) OVER (PARTITION BY id ORDER BY ts ROWS UNBOUNDED PRECEDING) blocco FROM b),
-    d AS (SELECT *, count(*) OVER (PARTITION BY id, blocco) lung FROM c)
-    SELECT *, coalesce(crit AND lung >= 4, false) lungo FROM d`);
-  // giorni completi (almeno 90 rilevazioni su 96), per i grafici giornalieri
-  await conn.query(`CREATE TABLE pieni AS SELECT giornata FROM r GROUP BY giornata HAVING count(DISTINCT slot) >= 90`);
-  // bici parcheggiate in tutta la rete; scarta le rilevazioni con stazioni mancanti
-  await conn.query(`CREATE TABLE uso AS
-    WITH t AS (SELECT slot, any_value(ora) ora, any_value(giorno) giorno, any_value(giornata) AS giornata,
-                      count(DISTINCT id) n, sum(bici) * count(DISTINCT id) / count(*) tot FROM r GROUP BY slot),
-    ok AS (SELECT * FROM t WHERE n >= 0.98 * (SELECT median(n) FROM t))
-    SELECT *, (max(tot) OVER () - tot)::DOUBLE inuso FROM ok`);
-
-  const mappa = L.map("mappa", { preferCanvas: true });
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(mappa);
-  const strato = L.layerGroup().addTo(mappa);
-  let scelta = null, marcatori = new Map(), primo = true, giro = 0;
-
-  const vista = () => $("f-vista").value === "sat" ? "bici" : "posti";
-  const nomeVista = () => $("f-vista").value === "sat" ? "Saturazione" : "Stalli liberi";
-  const media = () => `(100.0 * avg(${vista()}::DOUBLE / nullif(cap, 0)))::DOUBLE`;
-  const perc = cond => `(100.0 * count(*) FILTER (WHERE ${cond}) / count(*))::DOUBLE`;
-  const giorni = () => ({ feriali: "giorno <= 5", weekend: "giorno >= 6" })[$("f-giorni").value] || "true";
-  function fascia() {
-    if (!$("f-fascia").value) return "true";
-    const [a, b] = $("f-fascia").value.split(",").map(Number);
-    return a < b ? `ora >= ${a} AND ora < ${b}` : `(ora >= ${a} OR ora < ${b})`;
-  }
-  const oreFascia = () => {
-    if (!$("f-fascia").value) return 24;
-    const [a, b] = $("f-fascia").value.split(",").map(Number);
-    return (b - a + 24) % 24;
-  };
-  const filtroStazione = () => scelta ? `id = '${scelta.id.replaceAll("'", "''")}'` : "true";
-
-  async function grafici() {
-    const mio = giro, chi = scelta ? scelta.nome : "tutte le stazioni";
-    const celle = await q(`SELECT giorno::INTEGER g, ora::INTEGER h, ${media()} v FROM s WHERE ${filtroStazione()} GROUP BY 1, 2`);
-    const gg = await q(`SELECT strftime(giornata, '%d/%m') x, ${media()} v FROM s SEMI JOIN pieni USING (giornata)
-                        WHERE ${filtroStazione()} AND ${giorni()} AND ${fascia()} GROUP BY giornata ORDER BY giornata`);
-    if (mio !== giro) return;
-    $("scelta").textContent = scelta ? `Grafici filtrati su: ${scelta.nome}` : "Clicca una stazione per filtrare i due grafici qui sotto.";
-    $("tutte").hidden = !scelta;
-    $("t-heat").textContent = `${nomeVista()} per giorno e ora: ${chi}`;
-    $("t-giorni").textContent = `${nomeVista()}, media giornaliera (asse non da zero): ${chi}`;
-    heatmap(celle);
-    linea("g-giorni", gg, "%", "Media giornaliera", false);
-  }
-
-  async function usoRete() {
-    linea("g-uso-ore", await q(`SELECT ora::VARCHAR x, avg(inuso)::DOUBLE v FROM uso WHERE ${giorni()} GROUP BY ora ORDER BY ora`), "", "Bici in uso per ora");
-    linea("g-uso-giorni", await q(`SELECT strftime(giornata, '%d/%m') x, avg(inuso)::DOUBLE v FROM uso SEMI JOIN pieni USING (giornata)
-      WHERE ${giorni()} GROUP BY giornata ORDER BY giornata`), "", "Bici in uso per giorno");
-  }
-
-  async function seleziona(st) {
-    scelta = st;
-    mappa.setView([st.lat, st.lon], 15);
-    marcatori.get(st.id)?.openPopup();
-    await grafici();
-  }
-
-  async function aggiorna() {
-    const mio = ++giro, dove = `${giorni()} AND ${fascia()}`;
-    const recente = "ts > (SELECT max(ts) - INTERVAL 7 DAY FROM s)";
-    const st = await q(`
-      WITH f AS (SELECT * FROM s WHERE ${dove}),
-      b AS (SELECT id, (avg(lung) * 0.25)::DOUBLE durata
-            FROM (SELECT DISTINCT id, blocco, lung FROM f WHERE lungo) GROUP BY id),
-      a AS (SELECT id, arg_max(nome, ts) nome, arg_max(lat, ts) lat, arg_max(lon, ts) lon, ${media()} v,
-              ${perc("bici = 0")} vuota, ${perc("posti = 0")} piena, ${perc("ebici = 0")} ebike,
-              ${perc("crit")} crit, ${perc("lungo")} lunghi,
-              ((100.0 * avg(crit::INTEGER) FILTER (WHERE ${recente}))
-               - (100.0 * avg(crit::INTEGER) FILTER (WHERE NOT ${recente})))::DOUBLE trend
-            FROM f GROUP BY id)
-      SELECT a.*, b.durata FROM a LEFT JOIN b USING (id)
-      ORDER BY ${$("f-ordine").value === "crit" ? "crit" : "v"} DESC, id`);
-    if (mio !== giro) return;
-    const med = k => { const x = st.map(o => o[k]).filter(v => v != null); return x.length ? x.reduce((a, v) => a + v, 0) / x.length : null; };
-    const segno = v => v == null ? "–" : `${v > 0 ? "+" : ""}${num(v)}`;
-    $("k-vuota").textContent = num(med("vuota")) + "%";
-    $("k-piena").textContent = num(med("piena")) + "%";
-    $("k-ebike").textContent = num(med("ebike")) + "%";
-    $("k-oltre").textContent = `${st.filter(x => x.crit > 25).length} su ${st.length}`;
-    $("k-blocchi").textContent = num(med("lunghi") * oreFascia() / 100) + " h";
-    $("k-trend").textContent = segno(med("trend")) + " punti";
-
-    const max = 100;
-    $("leg").textContent = `100% ${nomeVista().toLowerCase()}`;
-    strato.clearLayers();
-    marcatori = new Map();
-    const inOrdine = [...st].sort((a, b) => a.v - b.v);   // le più alte disegnate sopra
-    for (const x of inOrdine) {
-      const testo = document.createElement("div");
-      testo.textContent = `${x.nome} · ${nomeVista()} ${num(x.v)}% · vuota ${num(x.vuota)}% · piena ${num(x.piena)}%`;
-      const m = L.circleMarker([x.lat, x.lon], { radius: 7, weight: 1, color: "#5c0a06", fillColor: colore(x.v, max), fillOpacity: .95 })
-        .bindPopup(testo).on("click", () => { scelta = x; grafici(); }).addTo(strato);
-      marcatori.set(x.id, m);
-    }
-    if (primo && st.length) { mappa.fitBounds(st.map(x => [x.lat, x.lon])); primo = false; }
-
-    $("titolo-lista").textContent = $("f-ordine").value === "crit" ? "Le 20 più critiche"
-      : $("f-vista").value === "sat" ? "Le 20 più piene" : "Le 20 con più stalli liberi";
-    const t = $("classifica");
-    t.textContent = "";
-    riga(t, ["Stazione", nomeVista() + " %", "Vuota %", "Piena %", "Blocco medio h", "Trend punti"], "th");
-    for (const x of st.slice(0, 20)) {
-      const b = document.createElement("button");
-      b.textContent = x.nome;
-      riga(t, [b, num(x.v), num(x.vuota), num(x.piena), num(x.durata), segno(x.trend)]).addEventListener("click", () => seleziona(x));
-    }
-    if (scelta) scelta = st.find(x => x.id === scelta.id) || null;
-    await grafici();
-    await usoRete();
-  }
-
-  const [p] = await q(`SELECT strftime(timezone('Europe/Rome', min(ts)), '%d/%m/%Y') da,
-                         strftime(timezone('Europe/Rome', max(ts)), '%d/%m/%Y %H:%M') a FROM r`);
-  $("stato").textContent = `Dal ${p.da} al ${p.a} (ora di Milano), snapshot ogni 15 minuti`;
-  $("contenuto").hidden = false;
-  await aggiorna();
-  for (const id of ["f-vista", "f-ordine", "f-giorni", "f-fascia"]) $(id).addEventListener("change", aggiorna);
-  $("tutte").addEventListener("click", () => { scelta = null; mappa.closePopup(); grafici(); });
-}
-
-main().catch(e => { $("stato").textContent = "Errore: " + e.message; });
-</script>
+<script type="module" src="explorer.js"></script>
 </body>
 </html>
