@@ -28,7 +28,7 @@ async function caricaDati() {
       (coalesce(is_installed, true) AND coalesce(is_renting, true) AND coalesce(is_returning, true))::INTEGER attiva ${DA}`);
   const col = n => t.getChild(n).toArray();
   const ids = t.getChild("id"), slot = col("slot");
-  const slots = Int32Array.from(new Set(slot)).sort();
+  const slots = [...new Set(slot)].sort((a, b) => a - b);
   const is = new Map(slots.map((s, i) => [s, i])), ks = new Map(staz.map((s, i) => [s.id, i]));
   const N = staz.length, T = slots.length;
   const M = {};
