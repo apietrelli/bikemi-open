@@ -130,7 +130,8 @@ function disegnaKpi() {
     <div>Top 3 stazioni (movimenti al giorno)<ol>${u.top.map(([v, k]) => `<li><button data-k="${k}">${esc(D.staz[k].nome)}</button> · ${num(v, 0)}</li>`).join("")}</ol></div>`;
   for (const b of $("kpi").querySelectorAll("[data-k]")) b.onclick = () => seleziona(+b.dataset.k);
   const g = D.tempi[primo].data.split("-").reverse().join("/"), h = D.tempi[ultimo].data.split("-").reverse().join("/");
-  $("kpi-nota").textContent = `${periodo === "30" ? "Tutti i dati disponibili" : g === h ? g : `Dal ${g} al ${h}`}. Stime, non noleggi ufficiali: escluse le variazioni di ${SALTO} o più bici in 15 minuti.`
+  $("sel-periodo").textContent = `Periodo: ${NOMI[periodo]}${periodo === "30" ? "" : g === h ? `, ${g}` : `, dal ${g} al ${h}`}`;
+  $("kpi-nota").innerHTML = `Stime, non noleggi ufficiali: escluse le variazioni di ${SALTO} o più bici in 15 minuti. <a href="metodo.html#prelievi">Come si calcolano</a>.`
     + (p ? ` ▲▼ rispetto ${periodo === "ieri" ? "allo stesso giorno della settimana prima" : "ai 7 giorni precedenti"}.` : "");
 }
 function scegliPeriodo(p) {
@@ -407,7 +408,7 @@ async function main() {
   $("stato").textContent = `${D.N} stazioni · pronto in ${num((performance.now() - inizio) / 1000)} s`;
   const quando = x => `${x.data.split("-").reverse().join("/")} alle ${x.hm}`;
   const giorni = (ult.s - D.tempi[0].s) * STEP / 86400, ore = (Date.now() / 1000 - ult.s * STEP) / 3600;
-  $("periodo").innerHTML = `<b>Periodo: ${num(giorni, 0)} giorni</b>, dal ${quando(D.tempi[0])} al ${quando(ult)} (ora di Milano)
+  $("periodo").innerHTML = `· Dati disponibili: ${num(giorni, 0)} giorni, dal ${quando(D.tempi[0])} al ${quando(ult)} (ora di Milano)
     · <b>Ultimo dato: ${quando(ult)}</b> · Aggiornamento una volta al giorno, di norma in mattinata`
     + (ore > 36 ? ` · <b style="color:var(--av)">⚠ Aggiornamento in ritardo: l'ultimo dato ha ${num(ore, 0)} ore</b>` : "");
   $("qualita").innerHTML = `${num(D.q.righe, 0)} righe<br>${D.q.buchi} istanti mancanti su ${num(D.q.attese, 0)}<br>
