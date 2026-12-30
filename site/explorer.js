@@ -17,6 +17,7 @@ async function caricaDati() {
   await db.registerFileBuffer("d.parquet", new Uint8Array(await r.arrayBuffer()));
   const conn = await db.connect();
   const q = async sql => (await conn.query(sql)).toArray().map(x => x.toJSON());
+  await conn.query("INSTALL icu; LOAD icu;");   // serve per i timestamp con fuso orario
   const DA = "FROM 'd.parquet' WHERE station_id::VARCHAR <> '1942'";
   const staz = await q(`SELECT station_id::VARCHAR id, arg_max(name::VARCHAR, timestamp) nome,
       arg_max(address::VARCHAR, timestamp) indirizzo, arg_max(lat::DOUBLE, timestamp) lat, arg_max(lon::DOUBLE, timestamp) lon
