@@ -25,6 +25,18 @@
   <div class="card sotto" id="blocchi"><h2>Ore al giorno in blocchi critici</h2><p><code>quota di tempo in blocchi × ore della fascia scelta (24 se tutto il giorno)</code></p><p class="muted">Un blocco è una sequenza di almeno 4 rilevazioni consecutive (circa 1 ora) con stazione vuota o piena. Un buco oltre 20 minuti lo interrompe. "Blocco medio" in classifica è la durata media di questi blocchi; con un filtro orario contano interi i blocchi che toccano la fascia.</p></div>
   <div class="card sotto" id="trend"><h2>Ultimi 7 giorni contro i precedenti</h2><p><code>% di tempo critico negli ultimi 7 giorni − % nei circa 23 giorni precedenti, in punti percentuali</code></p><p class="muted">Positivo significa peggioramento.</p></div>
   <div class="card sotto" id="uso"><h2>Bici in uso (stima)</h2><p><code>massimo di bici parcheggiate in rete nel periodo − bici parcheggiate in quel momento</code></p><p class="muted">È una stima: comprende anche bici ritirate per manutenzione o sul furgone di riequilibrio, e si sposta se la flotta cambia. Si scartano le rilevazioni con meno del 98% delle stazioni (rispetto alla mediana).</p></div>
+  <div class="card sotto" id="prelievi"><h2>KPI di utilizzo (mappa)</h2>
+    <p><code>prelievi = bici in meno in una stazione rispetto alla rilevazione di 15 minuti prima, sommate su tutte le stazioni</code></p>
+    <ul>
+      <li>Prelievi al giorno: prelievi ÷ giorni di rilevazioni nel periodo.</li>
+      <li>Prelievi per bici: prelievi al giorno ÷ bici presenti in media nelle stazioni.</li>
+      <li>Quota e-bike: cali di e-bike ÷ (cali di e-bike + cali di bici tradizionali).</li>
+      <li>Ora di punta: ora del giorno con più prelievi medi.</li>
+      <li>Saturazione media: bici ÷ capacità, sulle stazioni operative.</li>
+      <li>Top 3 stazioni: più prelievi e riconsegne al giorno.</li>
+      <li>"Ieri" e "7 giorni" usano solo giorni completi.</li>
+    </ul>
+    <p class="muted">Sono stime, non noleggi ufficiali. Prelievi e riconsegne nello stesso quarto d'ora si annullano, quindi il numero è sottostimato. Le variazioni di 5 o più bici in 15 minuti sono escluse perché probabilmente sono spostamenti del gestore; la soglia è una scelta di partenza. Non si calcolano differenze a cavallo di rilevazioni mancanti o di stazioni non operative. Le festività incidono sui confronti.</p></div>
   <p class="muted">Contiene dati distribuiti da <a href="https://bikemi.com/en/open-data/realtime">BikeMi</a>
   con licenza NLOD 2.0, modificati (convertiti in Parquet e aggregati). CC BY 4.0.
   Progetto personale non affiliato a BikeMi.</p>

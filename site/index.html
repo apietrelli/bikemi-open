@@ -9,7 +9,7 @@
   :root{--bg:#0b1526;--sup:#111f36;--ink:#eef3fa;--muted:#98a7bd;--riga:#24344f;--acc:#2ec4c9;--ko:#ff6b5e;--av:#f2b134}
   [data-tema=chiaro]{--bg:#eef1f5;--sup:#fff;--ink:#101828;--muted:#5b6678;--riga:#d9dee7;--acc:#087f85;--ko:#c0362c;--av:#9a6400}
   *{box-sizing:border-box}
-  body{margin:0;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+  body{margin:0;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
   header,footer{background:var(--sup);padding:8px 12px;border-color:var(--riga);border-style:solid;border-width:0}
   header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;border-bottom-width:1px}
   header b{font-size:16px} footer{border-top-width:1px}
@@ -17,6 +17,12 @@
   button,select,input{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--riga);border-radius:6px;padding:5px 9px}
   button{cursor:pointer} :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
   button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+  #uso{background:var(--sup);border-bottom:1px solid var(--riga);padding:8px 12px}
+  #kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.8fr);gap:8px}
+  #kpi>div{border:1px solid var(--riga);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--muted)}
+  #kpi b{display:block;font-size:21px;color:var(--ink)}
+  #kpi ol{margin:2px 0 0;padding-left:18px}
+  #kpi ol button{border:0;background:none;padding:0;text-align:left;color:var(--ink)}
   .centro{position:relative;display:flex;min-height:0}
   aside{width:260px;overflow-x:hidden;overflow-y:auto;background:var(--sup);padding:12px;flex:none}
   aside.destra{width:330px} aside[hidden]{display:none}
@@ -42,6 +48,9 @@
   .st.sel{border:4px solid var(--acc)}
   .gr{display:grid;place-items:center;border-radius:50%;background:#2a3f63;border:2px solid var(--acc);color:#fff;font:600 11px system-ui}
   @media (max-width:900px){
+    #kpi{display:flex;overflow-x:auto}
+    #kpi>div{flex:0 0 150px}
+    #kpi>div:last-child{flex-basis:250px}
     aside{position:absolute;top:0;bottom:0;left:0;z-index:2;box-shadow:0 0 20px #0008}
     aside.destra{left:auto;right:0;width:min(330px,100%)}
     #legenda{left:8px}
@@ -53,11 +62,20 @@
   <button id="b-filtri" aria-pressed="true">Filtri</button>
   <b>BikeMi Mobility Explorer</b>
   <span class="muted" id="stato" role="status">Carico i dati…</span>
+  <span role="group" aria-label="Periodo">
+    <button data-periodo="ieri" aria-pressed="false">Ieri</button>
+    <button data-periodo="7" aria-pressed="false">7 giorni</button>
+    <button data-periodo="30" aria-pressed="true">30 giorni</button>
+  </span>
   <span class="spazio"></span>
   <a href="kpi.html">Dashboard KPI</a>
   <button id="b-tema">Tema chiaro</button>
-  <div id="periodo" style="flex-basis:100%">Aggiornamento: una volta al giorno.</div>
+  <div style="flex-basis:100%"><b id="sel-periodo"></b> <span id="periodo">Aggiornamento: una volta al giorno.</span></div>
 </header>
+<section id="uso" aria-label="Uso della rete nel periodo">
+  <div id="kpi"></div>
+  <div class="muted" id="kpi-nota"></div>
+</section>
 <div class="centro" id="centro">
   <aside id="filtri" aria-label="Filtri">
     <label>Cerca stazione<input id="cerca" list="elenco" placeholder="Nome o numero"><datalist id="elenco"></datalist></label>

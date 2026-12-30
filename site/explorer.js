@@ -61,12 +61,92 @@ const METRICHE = {
   posti:   { nome: "Posti liberi", ora: true },
   ele:     { nome: "E-bike disponibili", ora: true },
   bimbo:   { nome: "E-bike con seggiolino", ora: true },
-  media:   { nome: "Saturazione media (30 giorni)", max: 100, k: "media" },
+  media:   { nome: "Saturazione media nel periodo", max: 100, k: "media" },
   variab:  { nome: "Variabilità della saturazione (punti)", k: "variab" },
   basso:   { nome: "% del tempo con poche bici", max: 100, k: "basso" },
   alto:    { nome: "% del tempo quasi piena", max: 100, k: "alto" }
 };
-let D, mappa, storico, sel = null, i = 0, timer = null;
+let D, mappa, storico, sel = null, i = 0, timer = null, periodo = "30", primo = 0, ultimo = 0;
+const NOMI = { ieri: "ieri", 7: "ultimi 7 giorni", 30: "ultimi 30 giorni" };
+const SALTO = 5;   // variazioni di 5+ bici in 15 minuti: trattate come spostamenti del gestore
+
+/* ---------- periodo: "ieri" e "7" usano solo giorni completi ---------- */
+const piuGiorni = (data, n) => new Date(Date.parse(data + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+function intervallo(p, precedente = false) {
+  if (p === "30") return precedente ? null : [0, D.T - 1];
+  const n = p === "ieri" ? 1 : 7;
+  let fine = piuGiorni(D.tempi[D.T - 1].data, -1), inizio = piuGiorni(fine, 1 - n);
+  if (precedente) { inizio = piuGiorni(inizio, -7); fine = piuGiorni(fine, -7); }
+  const a = D.tempi.findIndex(x => x.data >= inizio), b = D.tempi.findLastIndex(x => x.data <= fine);
+  return a >= 0 && b >= a ? [a, b] : null;
+}
+
+/* ---------- uso della rete: stime dalle variazioni di bici tra rilevazioni consecutive ---------- */
+function usoRete([a, b]) {
+  const prel = Array(24).fill(0), quanti = Array(24).fill(0), staz = Array(D.N).fill(0);
+  let tolti = 0, grezzi = 0, ele = 0, mecc = 0, intervalli = 0, bici = 0, cap = 0, rete = 0, nRete = 0;
+  for (let t = a; t <= b; t++) {
+    let tot = 0, c = 0;
+    const consecutivo = t > 0 && D.tempi[t - 1].s === D.tempi[t].s - 1, ora = D.tempi[t].ora;
+    if (consecutivo) { intervalli++; quanti[ora]++; }
+    for (let k = 0; k < D.N; k++) {
+      const ora_ = val("bici", k, t);
+      if (ora_ >= 0) { tot += ora_; c++; }
+      if (val("attiva", k, t) !== 1 || ora_ < 0) continue;
+      if (val("cap", k, t) > 0) { bici += ora_; cap += val("cap", k, t); }
+      if (!consecutivo || val("attiva", k, t - 1) !== 1 || val("bici", k, t - 1) < 0) continue;
+      const d = ora_ - val("bici", k, t - 1);
+      if (d < 0) grezzi -= d;
+      if (Math.abs(d) >= SALTO) continue;
+      if (d < 0) { tolti -= d; prel[ora] -= d; }
+      staz[k] += Math.abs(d);
+      const de = val("ele", k, t) + val("bimbo", k, t) - val("ele", k, t - 1) - val("bimbo", k, t - 1);
+      const dm = val("mecc", k, t) - val("mecc", k, t - 1);
+      if (de < 0) ele -= de;
+      if (dm < 0) mecc -= dm;
+    }
+    if (c >= 0.98 * D.N) { rete += tot; nRete++; }
+  }
+  const giorni = intervalli / 96, alGiorno = giorni ? tolti / giorni : null;
+  const perOra = prel.map((v, h) => quanti[h] ? v / (quanti[h] / 4) : 0), punta = perOra.indexOf(Math.max(...perOra));
+  return { alGiorno, grezzi: giorni ? grezzi / giorni : null,
+    perBici: nRete && alGiorno != null ? alGiorno / (rete / nRete) : null,
+    ele: ele + mecc ? 100 * ele / (ele + mecc) : null,
+    punta, inPunta: perOra[punta], saturazione: cap ? 100 * bici / cap : null,
+    top: staz.map((v, k) => [giorni ? v / giorni : 0, k]).sort((x, y) => y[0] - x[0]).slice(0, 3) };
+}
+function disegnaKpi() {
+  const u = usoRete([primo, ultimo]), prima = intervallo(periodo, true), p = prima && usoRete(prima);
+  const contro = (n, punti) => {
+    if (!p || u[n] == null || !p[n]) return "";
+    const d = punti ? u[n] - p[n] : 100 * (u[n] - p[n]) / p[n];
+    return `<br>${d > 0 ? "▲ +" : d < 0 ? "▼ " : ""}${num(d)}${punti ? " punti" : "%"}`;
+  };
+  $("kpi").innerHTML = `<div>Prelievi stimati al giorno<b>${num(u.alGiorno, 0)}</b>senza filtro furgoni: ${num(u.grezzi, 0)}${contro("alGiorno")}</div>
+    <div>Prelievi per bici al giorno<b>${num(u.perBici, 2)}</b>per bici presente in stazione${contro("perBici")}</div>
+    <div>Quota e-bike<b>${num(u.ele)}%</b>dei prelievi${contro("ele", true)}</div>
+    <div>Ora di punta<b>${String(u.punta).padStart(2, "0")}:00</b>${num(u.inPunta, 0)} prelievi l'ora</div>
+    <div>Saturazione media<b>${num(u.saturazione)}%</b>bici ÷ capacità${contro("saturazione", true)}</div>
+    <div>Top 3 stazioni (movimenti al giorno)<ol>${u.top.map(([v, k]) => `<li><button data-k="${k}">${esc(D.staz[k].nome)}</button> · ${num(v, 0)}</li>`).join("")}</ol></div>`;
+  for (const b of $("kpi").querySelectorAll("[data-k]")) b.onclick = () => seleziona(+b.dataset.k);
+  const g = D.tempi[primo].data.split("-").reverse().join("/"), h = D.tempi[ultimo].data.split("-").reverse().join("/");
+  $("sel-periodo").textContent = `Periodo: ${NOMI[periodo]}${periodo === "30" ? "" : g === h ? `, ${g}` : `, dal ${g} al ${h}`}`;
+  $("kpi-nota").innerHTML = `Stime, non noleggi ufficiali: escluse le variazioni di ${SALTO} o più bici in 15 minuti. <a href="metodo.html#prelievi">Come si calcolano</a>.`
+    + (p ? ` ▲▼ rispetto ${periodo === "ieri" ? "allo stesso giorno della settimana prima" : "ai 7 giorni precedenti"}.` : "");
+}
+function scegliPeriodo(p) {
+  const r = intervallo(p);
+  if (!r) return;
+  ferma();
+  periodo = p; [primo, ultimo] = r;
+  if (i < primo || i > ultimo) i = ultimo;
+  for (const b of document.querySelectorAll("[data-periodo]")) b.setAttribute("aria-pressed", b.dataset.periodo === p);
+  $("cursore").min = primo; $("cursore").max = ultimo;
+  $("giorno").min = D.tempi[primo].data; $("giorno").max = D.tempi[ultimo].data;
+  storico = calcolaStorico();
+  disegnaKpi(); aggiorna();
+  mappa.invalidateSize();
+}
 const P = (k, t = i) => t * D.N + k;
 const val = (n, k, t) => D.M[n][P(k, t)];
 const perc = (n, k, t) => { const v = val(n, k, t), c = val("cap", k, t); return v >= 0 && c > 0 ? 100 * v / c : null; };
@@ -84,7 +164,7 @@ function calcolaStorico() {
   return D.staz.map((_, k) => {
     let n = 0, somma = 0, q = 0, lo = 0, hi = 0, vuota = 0, piena = 0, serie = 0, max = 0, prec = null, presenti = 0, tot = 0;
     const ore = Array.from({ length: 24 }, () => [0, 0]);
-    for (let t = 0; t < D.T; t++) {
+    for (let t = primo; t <= ultimo; t++) {
       const x = D.tempi[t];
       if (giorni && (giorni === "we") !== x.we) continue;
       tot++;
@@ -226,7 +306,7 @@ function scheda() {
     <h3>Profilo tipico per ora</h3>
     <svg viewBox="0 0 960 100" preserveAspectRatio="none" style="height:100px;border-bottom:1px solid var(--riga);border-top:1px dashed var(--riga)" role="img" aria-label="Saturazione media per ora">${linea(h.ore, 100, 100, x.ora)}</svg>
     <div class="muted">Media per ora 0–23${$("f-giorni").value ? " nei giorni filtrati" : ""}.</div>
-    <h3>Affidabilità (30 giorni)</h3>
+    <h3>Affidabilità (${NOMI[periodo]})</h3>
     <div class="stat">
       <div>Senza bici<b>${num(h.vuota)}%</b></div><div>Senza posti<b>${num(h.piena)}%</b></div>
       <div>Poche bici<b>${num(h.basso)}%</b></div><div>Quasi piena<b>${num(h.alto)}%</b></div>
@@ -272,7 +352,7 @@ function aggiorna() {
   disegnaMappa();
   disegnaLegenda(); istante(); piede(); scheda();
   const x = D.tempi[i];
-  history.replaceState(null, "", "#" + new URLSearchParams({ t: x.s, m: $("metrica").value, ...(sel != null && { s: D.staz[sel].id }) }));
+  history.replaceState(null, "", "#" + new URLSearchParams({ t: x.s, m: $("metrica").value, ...(periodo !== "30" && { p: periodo }), ...(sel != null && { s: D.staz[sel].id }) }));
 }
 function seleziona(k) {
   sel = k;
@@ -292,13 +372,13 @@ function ferma() { clearInterval(timer); timer = null; $("b-play").textContent =
 function avvia() {
   ferma();
   timer = setInterval(() => {
-    let t = i + 1; while (t < D.T && !inFascia(t)) t++;
-    if (t >= D.T) return ferma();
+    let t = i + 1; while (t <= ultimo && !inFascia(t)) t++;
+    if (t > ultimo) return ferma();
     i = t; aggiorna();
   }, 800 / +$("velocita").value);
   $("b-play").textContent = "⏸ Pausa";
 }
-const vai = t => { ferma(); i = Math.max(0, Math.min(D.T - 1, t)); aggiorna(); };
+const vai = t => { ferma(); i = Math.max(primo, Math.min(ultimo, t)); aggiorna(); };
 function inizioGiorno() { const g = delGiorno(); vai(g.find(inFascia) ?? g[0]); }
 
 async function main() {
@@ -316,18 +396,19 @@ async function main() {
   if (hash.get("m") in METRICHE) $("metrica").value = hash.get("m");
   const k = D.staz.findIndex(s => s.id === hash.get("s"));
   if (k >= 0) sel = k;
+  ultimo = D.T - 1;
   storico = calcolaStorico();
-  $("cursore").max = D.T - 1;
-  $("giorno").min = D.tempi[0].data; $("giorno").max = D.tempi.at(-1).data;
   $("elenco").innerHTML = D.staz.map(s => `<option value="${esc(s.nome)}">`).join("");
-  creaMarcatori(); inquadra(); aggiorna();
+  creaMarcatori(); inquadra(); scegliPeriodo(hash.get("p") in NOMI ? hash.get("p") : "30");
+  for (const b of document.querySelectorAll("[data-periodo]")) b.onclick = () => scegliPeriodo(b.dataset.periodo);
+  inquadra();
   mappa.on("zoomend", disegnaMappa);
   if (sel != null) seleziona(sel);   // link condiviso: centra la stazione
   const ult = D.tempi.at(-1);
   $("stato").textContent = `${D.N} stazioni · pronto in ${num((performance.now() - inizio) / 1000)} s`;
   const quando = x => `${x.data.split("-").reverse().join("/")} alle ${x.hm}`;
   const giorni = (ult.s - D.tempi[0].s) * STEP / 86400, ore = (Date.now() / 1000 - ult.s * STEP) / 3600;
-  $("periodo").innerHTML = `<b>Periodo: ${num(giorni, 0)} giorni</b>, dal ${quando(D.tempi[0])} al ${quando(ult)} (ora di Milano)
+  $("periodo").innerHTML = `· Dati disponibili: ${num(giorni, 0)} giorni, dal ${quando(D.tempi[0])} al ${quando(ult)} (ora di Milano)
     · <b>Ultimo dato: ${quando(ult)}</b> · Aggiornamento una volta al giorno, di norma in mattinata`
     + (ore > 36 ? ` · <b style="color:var(--av)">⚠ Aggiornamento in ritardo: l'ultimo dato ha ${num(ore, 0)} ore</b>` : "");
   $("qualita").innerHTML = `${num(D.q.righe, 0)} righe<br>${D.q.buchi} istanti mancanti su ${num(D.q.attese, 0)}<br>
@@ -362,7 +443,7 @@ async function main() {
   $("cursore").oninput = e => vai(+e.target.value);
   $("ora").onchange = e => vai(+e.target.value);
   $("giorno").onchange = e => {
-    const ora = D.tempi[i].hm, g = D.tempi.map((x, t) => t).filter(t => D.tempi[t].data === e.target.value);
+    const ora = D.tempi[i].hm, g = D.tempi.map((x, t) => t).filter(t => t >= primo && t <= ultimo && D.tempi[t].data === e.target.value);
     if (g.length) vai(g.find(t => D.tempi[t].hm >= ora) ?? g.at(-1));
   };
 }
