@@ -134,7 +134,7 @@ async function main() {
            coalesce(is_renting, true) AND coalesce(is_returning, true) AND coalesce(is_installed, true) attiva,
            hour(timezone('Europe/Rome', timestamp)) ora,
            isodow(timezone('Europe/Rome', timestamp)) giorno,
-           timezone('Europe/Rome', timestamp)::DATE data,
+           timezone('Europe/Rome', timestamp)::DATE AS giornata,
            to_timestamp(floor(epoch(timestamp) / 900) * 900) slot
     FROM ${DATI}`);
   // solo stazioni attive; i blocchi sono sequenze critiche senza buchi oltre 20 minuti
@@ -147,10 +147,10 @@ async function main() {
     d AS (SELECT *, count(*) OVER (PARTITION BY id, blocco) lung FROM c)
     SELECT *, coalesce(crit AND lung >= 4, false) lungo FROM d`);
   // giorni completi (almeno 90 rilevazioni su 96), per i grafici giornalieri
-  await conn.query(`CREATE TABLE pieni AS SELECT data FROM r GROUP BY data HAVING count(DISTINCT slot) >= 90`);
+  await conn.query(`CREATE TABLE pieni AS SELECT giornata FROM r GROUP BY giornata HAVING count(DISTINCT slot) >= 90`);
   // bici parcheggiate in tutta la rete; scarta le rilevazioni con stazioni mancanti
   await conn.query(`CREATE TABLE uso AS
-    WITH t AS (SELECT slot, any_value(ora) ora, any_value(giorno) giorno, any_value(data) data,
+    WITH t AS (SELECT slot, any_value(ora) ora, any_value(giorno) giorno, any_value(giornata) AS giornata,
                       count(DISTINCT id) n, sum(bici) * count(DISTINCT id) / count(*) tot FROM r GROUP BY slot),
     ok AS (SELECT * FROM t WHERE n >= 0.98 * (SELECT median(n) FROM t))
     SELECT *, (max(tot) OVER () - tot)::DOUBLE inuso FROM ok`);
@@ -181,8 +181,8 @@ async function main() {
   async function grafici() {
     const mio = giro, chi = scelta ? scelta.nome : "tutte le stazioni";
     const celle = await q(`SELECT giorno::INTEGER g, ora::INTEGER h, ${media()} v FROM s WHERE ${filtroStazione()} GROUP BY 1, 2`);
-    const gg = await q(`SELECT strftime(data, '%d/%m') x, ${media()} v FROM s SEMI JOIN pieni USING (data)
-                        WHERE ${filtroStazione()} AND ${giorni()} AND ${fascia()} GROUP BY data ORDER BY data`);
+    const gg = await q(`SELECT strftime(giornata, '%d/%m') x, ${media()} v FROM s SEMI JOIN pieni USING (giornata)
+                        WHERE ${filtroStazione()} AND ${giorni()} AND ${fascia()} GROUP BY giornata ORDER BY giornata`);
     if (mio !== giro) return;
     $("scelta").textContent = scelta ? `Grafici filtrati su: ${scelta.nome}` : "Clicca una stazione per filtrare i due grafici qui sotto.";
     $("tutte").hidden = !scelta;
@@ -194,8 +194,8 @@ async function main() {
 
   async function usoRete() {
     linea("g-uso-ore", await q(`SELECT ora::VARCHAR x, avg(inuso)::DOUBLE v FROM uso WHERE ${giorni()} GROUP BY ora ORDER BY ora`), "", "Bici in uso per ora");
-    linea("g-uso-giorni", await q(`SELECT strftime(data, '%d/%m') x, avg(inuso)::DOUBLE v FROM uso SEMI JOIN pieni USING (data)
-      WHERE ${giorni()} GROUP BY data ORDER BY data`), "", "Bici in uso per giorno");
+    linea("g-uso-giorni", await q(`SELECT strftime(giornata, '%d/%m') x, avg(inuso)::DOUBLE v FROM uso SEMI JOIN pieni USING (giornata)
+      WHERE ${giorni()} GROUP BY giornata ORDER BY giornata`), "", "Bici in uso per giorno");
   }
 
   async function seleziona(st) {
