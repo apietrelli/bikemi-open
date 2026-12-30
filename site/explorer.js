@@ -324,7 +324,12 @@ async function main() {
   mappa.on("zoomend", disegnaMappa);
   if (sel != null) seleziona(sel);   // link condiviso: centra la stazione
   const ult = D.tempi.at(-1);
-  $("stato").textContent = `Dal ${D.tempi[0].data} al ${ult.data} ${ult.hm} · ${D.N} stazioni · pronto in ${num((performance.now() - inizio) / 1000)} s`;
+  $("stato").textContent = `${D.N} stazioni · pronto in ${num((performance.now() - inizio) / 1000)} s`;
+  const quando = x => `${x.data.split("-").reverse().join("/")} alle ${x.hm}`;
+  const giorni = (ult.s - D.tempi[0].s) * STEP / 86400, ore = (Date.now() / 1000 - ult.s * STEP) / 3600;
+  $("periodo").innerHTML = `<b>Periodo: ${num(giorni, 0)} giorni</b>, dal ${quando(D.tempi[0])} al ${quando(ult)} (ora di Milano)
+    · <b>Ultimo dato: ${quando(ult)}</b> · Aggiornamento una volta al giorno, di norma in mattinata`
+    + (ore > 36 ? ` · <b style="color:var(--av)">⚠ Aggiornamento in ritardo: l'ultimo dato ha ${num(ore, 0)} ore</b>` : "");
   $("qualita").innerHTML = `${num(D.q.righe, 0)} righe<br>${D.q.buchi} istanti mancanti su ${num(D.q.attese, 0)}<br>
     ${num(D.q.mancanti, 0)} coppie stazione-istante assenti<br>${D.q.duplicati} duplicati · ${D.q.negativi} valori negativi<br>
     ${num(D.q.incoerenti, 0)} righe in cui la somma dei tre tipi è diversa dal totale bici (valori lasciati come sono)`;
