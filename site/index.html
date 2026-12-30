@@ -55,12 +55,38 @@
     aside.destra{left:auto;right:0;width:min(330px,100%)}
     #legenda{left:8px}
   }
+  /* telefono: la pagina scorre, numeri compatti, mappa grande */
+  @media (max-width:700px){
+    body{display:block;height:auto}
+    header{gap:6px 8px;padding:8px}
+    header b{font-size:14px}
+    header .spazio{display:block}
+    header a,#b-tema,#b-filtri{font-size:12px;padding:5px 6px}
+    #stato,.lungo,#kpi .sub{display:none}
+    #sel-periodo,#periodo{font-size:12px}
+    [role=group][aria-label=Periodo]{order:1;flex-basis:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+    header>div{order:2}
+    #uso{padding:6px 8px}
+    #kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;overflow:visible}
+    #kpi>div{padding:4px 6px;font-size:11px;line-height:1.25}
+    #kpi>div:nth-child(5){grid-column:span 2}
+    #kpi>div:last-child{grid-column:1/-1}
+    #kpi b{font-size:18px}
+    #kpi-nota{font-size:11px;margin-top:4px}
+    .centro{height:62dvh;min-height:380px}
+    #legenda{font-size:10px;padding:5px 7px;bottom:22px;max-width:170px;line-height:1.25}
+    #legenda i{width:110px;height:7px}
+    footer{padding:8px}
+    #velocita,#preset,#b-inizio,#nota-rete{display:none}
+    footer button,footer select,footer input{padding:8px}
+    #cursore{flex-basis:100%}
+  }
 </style>
 </head>
 <body>
 <header>
   <button id="b-filtri" aria-pressed="true">Filtri</button>
-  <b>BikeMi Mobility Explorer</b>
+  <b>BikeMi <span class="lungo">Mobility </span>Explorer</b>
   <span class="muted" id="stato" role="status">Carico i dati…</span>
   <span role="group" aria-label="Periodo">
     <button data-periodo="ieri" aria-pressed="false">Ieri</button>

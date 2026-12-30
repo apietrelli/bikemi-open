@@ -122,11 +122,11 @@ function disegnaKpi() {
     const d = punti ? u[n] - p[n] : 100 * (u[n] - p[n]) / p[n];
     return `<br>${d > 0 ? "▲ +" : d < 0 ? "▼ " : ""}${num(d)}${punti ? " punti" : "%"}`;
   };
-  $("kpi").innerHTML = `<div>Prelievi stimati al giorno<b>${num(u.alGiorno, 0)}</b>senza filtro furgoni: ${num(u.grezzi, 0)}${contro("alGiorno")}</div>
-    <div>Prelievi per bici al giorno<b>${num(u.perBici, 2)}</b>per bici presente in stazione${contro("perBici")}</div>
-    <div>Quota e-bike<b>${num(u.ele)}%</b>dei prelievi${contro("ele", true)}</div>
+  $("kpi").innerHTML = `<div>Prelievi stimati al giorno<b>${num(u.alGiorno, 0)}</b><span class="sub">senza filtro furgoni: ${num(u.grezzi, 0)}</span>${contro("alGiorno")}</div>
+    <div>Prelievi per bici al giorno<b>${num(u.perBici, 2)}</b><span class="sub">per bici presente in stazione</span>${contro("perBici")}</div>
+    <div>Quota e-bike<b>${num(u.ele)}%</b><span class="sub">dei prelievi</span>${contro("ele", true)}</div>
     <div>Ora di punta<b>${String(u.punta).padStart(2, "0")}:00</b>${num(u.inPunta, 0)} prelievi l'ora</div>
-    <div>Saturazione media<b>${num(u.saturazione)}%</b>bici ÷ capacità${contro("saturazione", true)}</div>
+    <div>Saturazione media<b>${num(u.saturazione)}%</b><span class="sub">bici ÷ capacità</span>${contro("saturazione", true)}</div>
     <div>Top 3 stazioni (movimenti al giorno)<ol>${u.top.map(([v, k]) => `<li><button data-k="${k}">${esc(D.staz[k].nome)}</button> · ${num(v, 0)}</li>`).join("")}</ol></div>`;
   for (const b of $("kpi").querySelectorAll("[data-k]")) b.onclick = () => seleziona(+b.dataset.k);
   const g = D.tempi[primo].data.split("-").reverse().join("/"), h = D.tempi[ultimo].data.split("-").reverse().join("/");
@@ -408,8 +408,8 @@ async function main() {
   $("stato").textContent = `${D.N} stazioni · pronto in ${num((performance.now() - inizio) / 1000)} s`;
   const quando = x => `${x.data.split("-").reverse().join("/")} alle ${x.hm}`;
   const giorni = (ult.s - D.tempi[0].s) * STEP / 86400, ore = (Date.now() / 1000 - ult.s * STEP) / 3600;
-  $("periodo").innerHTML = `· Dati disponibili: ${num(giorni, 0)} giorni, dal ${quando(D.tempi[0])} al ${quando(ult)} (ora di Milano)
-    · <b>Ultimo dato: ${quando(ult)}</b> · Aggiornamento una volta al giorno, di norma in mattinata`
+  $("periodo").innerHTML = `<span class="lungo">· Dati disponibili: ${num(giorni, 0)} giorni, dal ${quando(D.tempi[0])} al ${quando(ult)} (ora di Milano)</span>
+    · <b>Ultimo dato: ${quando(ult)}</b> <span class="lungo">· Aggiornamento una volta al giorno, di norma in mattinata</span>`
     + (ore > 36 ? ` · <b style="color:var(--av)">⚠ Aggiornamento in ritardo: l'ultimo dato ha ${num(ore, 0)} ore</b>` : "");
   $("qualita").innerHTML = `${num(D.q.righe, 0)} righe<br>${D.q.buchi} istanti mancanti su ${num(D.q.attese, 0)}<br>
     ${num(D.q.mancanti, 0)} coppie stazione-istante assenti<br>${D.q.duplicati} duplicati · ${D.q.negativi} valori negativi<br>
