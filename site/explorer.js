@@ -322,6 +322,7 @@ async function main() {
   $("elenco").innerHTML = D.staz.map(s => `<option value="${esc(s.nome)}">`).join("");
   creaMarcatori(); inquadra(); aggiorna();
   mappa.on("zoomend", disegnaMappa);
+  if (sel != null) seleziona(sel);   // link condiviso: centra la stazione
   const ult = D.tempi.at(-1);
   $("stato").textContent = `Dal ${D.tempi[0].data} al ${ult.data} ${ult.hm} · ${D.N} stazioni · pronto in ${num((performance.now() - inizio) / 1000)} s`;
   $("qualita").innerHTML = `${num(D.q.righe, 0)} righe<br>${D.q.buchi} istanti mancanti su ${num(D.q.attese, 0)}<br>
