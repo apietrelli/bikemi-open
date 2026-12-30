@@ -9,7 +9,7 @@
   :root{--bg:#0b1526;--sup:#111f36;--ink:#eef3fa;--muted:#98a7bd;--riga:#24344f;--acc:#2ec4c9;--ko:#ff6b5e;--av:#f2b134}
   [data-tema=chiaro]{--bg:#eef1f5;--sup:#fff;--ink:#101828;--muted:#5b6678;--riga:#d9dee7;--acc:#087f85;--ko:#c0362c;--av:#9a6400}
   *{box-sizing:border-box}
-  body{margin:0;height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+  body{margin:0;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
   header,footer{background:var(--sup);padding:8px 12px;border-color:var(--riga);border-style:solid;border-width:0}
   header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;border-bottom-width:1px}
   header b{font-size:16px} footer{border-top-width:1px}
