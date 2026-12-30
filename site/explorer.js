@@ -184,7 +184,7 @@ function disegnaMappa() {
   }
   marcatori.forEach((m, k) => { if (!mostra.has(k)) strato.removeLayer(m); });
 }
-const inquadra = () => mappa.fitBounds(D.staz.map(s => [s.lat, s.lon]), { padding: [30, 30] });
+const inquadra = () => mappa.fitBounds(D.staz.map(s => [s.lat, s.lon]), { padding: [30, 30], animate: false });
 
 /* ---------- viste ---------- */
 function linea(serie, max, H, corrente, min = 0) {
