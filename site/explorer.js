@@ -124,7 +124,7 @@ function colore(v, max) {
 function punti() {
   const m = $("metrica").value, max = massimo(m), stato = $("f-stato").value;
   const min = +$("occ-min").value, mx = +$("occ-max").value, basso = +$("s-basso").value, alto = +$("s-alto").value;
-  const features = [];
+  const out = [];
   D.staz.forEach((s, k) => {
     const attiva = val("attiva", k, i), o = perc("bici", k, i);
     if (stato === "on" && attiva !== 1) return;
@@ -134,11 +134,9 @@ function punti() {
     // simbolo, per non affidare lo stato al solo colore
     const simbolo = attiva === -1 ? "?" : attiva === 0 ? "×" : val("bici", k, i) === 0 ? "0" : val("posti", k, i) === 0 ? "P"
       : o != null && o < basso ? "↓" : o != null && o > alto ? "↑" : "";
-    features.push({ type: "Feature", geometry: { type: "Point", coordinates: [s.lon, s.lat] },
-      properties: { k, simbolo, colore: attiva === 1 || METRICHE[m].k ? colore(v, max) : "#8a94a6", v: v ?? 0, ha: v == null ? 0 : 1,
-        cap: Math.max(val("cap", k, i), 0), sel: sel === k ? 1 : 0 } });
+    out.push({ k, simbolo, colore: attiva === 1 || METRICHE[m].k ? colore(v, max) : "#8a94a6", cap: Math.max(val("cap", k, i), 0) });
   });
-  return { type: "FeatureCollection", features };
+  return out;
 }
 function disegnaLegenda() {
   const m = $("metrica").value;
@@ -146,30 +144,46 @@ function disegnaLegenda() {
   $("legenda").innerHTML = `<b>${METRICHE[m].nome}</b><i style="background:linear-gradient(90deg,${SCALA})"></i>0 – ${num(massimo(m), 0)}
     <br>0 senza bici · P senza posti<br>↓ poche bici · ↑ quasi piena<br>× non operativa · ? dato mancante`;
 }
-function creaStrati() {
-  if (mappa.getSource("st")) for (const l of ["gruppi", "gruppi-n", "st", "st-s"]) mappa.removeLayer(l);
-  if (mappa.getSource("st")) mappa.removeSource("st");
-  mappa.addSource("st", { type: "geojson", data: punti(), cluster: $("f-cluster").checked, clusterMaxZoom: 10, clusterRadius: 40,
-    clusterProperties: { somma: ["+", ["get", "v"]], conta: ["+", ["get", "ha"]] } });
-  mappa.addLayer({ id: "gruppi", type: "circle", source: "st", filter: ["has", "point_count"],
-    paint: { "circle-color": "#2a3f63", "circle-radius": 20, "circle-stroke-width": 2, "circle-stroke-color": "#2ec4c9" } });
-  mappa.addLayer({ id: "gruppi-n", type: "symbol", source: "st", filter: ["has", "point_count"],
-    layout: { "text-field": ["concat", ["get", "point_count"], " st."], "text-font": ["Open Sans Semibold"], "text-size": 11 },
-    paint: { "text-color": "#fff" } });
-  mappa.addLayer({ id: "st", type: "circle", source: "st", filter: ["!", ["has", "point_count"]],
-    paint: { "circle-color": ["get", "colore"], "circle-stroke-color": ["case", ["==", ["get", "sel"], 1], "#2ec4c9", "#fff"],
-      "circle-stroke-width": ["case", ["==", ["get", "sel"], 1], 4, 1.2],
-      "circle-radius": raggio(), "circle-color-transition": { duration: 200 } } });
-  mappa.addLayer({ id: "st-s", type: "symbol", source: "st", filter: ["!", ["has", "point_count"]], minzoom: 11,
-    layout: { "text-field": ["get", "simbolo"], "text-font": ["Open Sans Semibold"], "text-size": 12, "text-allow-overlap": true },
-    paint: { "text-color": "#fff", "text-halo-color": "#000", "text-halo-width": 1 } });
+// un marcatore per stazione, aggiornato sul posto: la mappa non viene ridisegnata da zero
+let strato, marcatori = [];
+function creaMarcatori() {
+  strato = L.layerGroup().addTo(mappa);
+  marcatori = D.staz.map((s, k) => L.marker([s.lat, s.lon], { icon: L.divIcon({ className: "", html: '<div class="st"></div>', iconSize: [0, 0] }), keyboard: true, title: s.nome })
+    .bindTooltip(() => `${esc(s.nome)}: ${num(valore($("metrica").value, k))}`)
+    .on("click", () => seleziona(k)));
 }
-const raggio = () => $("f-capacita").checked ? ["interpolate", ["linear"], ["get", "cap"], 0, 4, 60, 16] : 8;
-function inquadra() {
-  const b = new maplibregl.LngLatBounds();
-  D.staz.forEach(s => b.extend([s.lon, s.lat]));
-  mappa.fitBounds(b, { padding: 40 });
+let gruppi = [];
+function disegnaMappa() {
+  const vis = punti(), raggruppa = $("f-cluster").checked && mappa.getZoom() <= 11, per = $("f-capacita").checked;
+  gruppi.forEach(g => strato.removeLayer(g)); gruppi = [];
+  const mostra = new Set();
+  if (raggruppa) {
+    const celle = new Map();
+    for (const p of vis) {
+      const s = D.staz[p.k], q = mappa.project([s.lat, s.lon]), c = `${Math.floor(q.x / 60)},${Math.floor(q.y / 60)}`;
+      if (!celle.has(c)) celle.set(c, []);
+      celle.get(c).push(s);
+    }
+    for (const g of celle.values()) {
+      const centro = [g.reduce((a, s) => a + s.lat, 0) / g.length, g.reduce((a, s) => a + s.lon, 0) / g.length];
+      gruppi.push(L.marker(centro, { title: `${g.length} stazioni`, icon: L.divIcon({ className: "", iconSize: [0, 0],
+        html: `<div class="gr" style="width:36px;height:36px;margin:-18px 0 0 -18px">${g.length}</div>` }) })
+        .on("click", () => mappa.setView(centro, 13)).addTo(strato));
+    }
+  } else {
+    for (const p of vis) {
+      mostra.add(p.k);
+      const m = marcatori[p.k];
+      if (!strato.hasLayer(m)) strato.addLayer(m);
+      const el = m.getElement().firstChild, d = per ? 10 + Math.min(p.cap, 60) / 2.5 : 18;
+      el.style.cssText = `width:${d}px;height:${d}px;margin:${-d / 2}px 0 0 ${-d / 2}px;background:${p.colore}`;
+      el.classList.toggle("sel", sel === p.k);
+      el.textContent = p.simbolo;
+    }
+  }
+  marcatori.forEach((m, k) => { if (!mostra.has(k)) strato.removeLayer(m); });
 }
+const inquadra = () => mappa.fitBounds(D.staz.map(s => [s.lat, s.lon]), { padding: [30, 30] });
 
 /* ---------- viste ---------- */
 function linea(serie, max, H, corrente) {
@@ -254,7 +268,7 @@ function istante() {
 function aggiorna() {
   $("v-min").textContent = $("occ-min").value + "%";
   $("v-max").textContent = $("occ-max").value + "%";
-  mappa.getSource("st").setData(punti());
+  disegnaMappa();
   disegnaLegenda(); istante(); piede(); scheda();
   const x = D.tempi[i];
   history.replaceState(null, "", "#" + new URLSearchParams({ t: x.s, m: $("metrica").value, ...(sel != null && { s: D.staz[sel].id }) }));
@@ -262,13 +276,13 @@ function aggiorna() {
 function seleziona(k) {
   sel = k;
   if (innerWidth <= 900) mostraFiltri(false);
-  mappa.easeTo({ center: [D.staz[k].lon, D.staz[k].lat], zoom: Math.max(mappa.getZoom(), 14) });
+  mappa.setView([D.staz[k].lat, D.staz[k].lon], Math.max(mappa.getZoom(), 14), { animate: false });
   aggiorna();
 }
 function mostraFiltri(si) {
   $("filtri").hidden = !si; $("centro").classList.toggle("senza-sx", !si);
   $("b-filtri").setAttribute("aria-pressed", si);
-  mappa?.resize();
+  mappa?.invalidateSize();
 }
 
 /* ---------- riproduzione: scorre solo rilevazioni esistenti ---------- */
@@ -289,13 +303,11 @@ function inizioGiorno() { const g = delGiorno(); vai(g.find(inFascia) ?? g[0]); 
 async function main() {
   if (innerWidth <= 900) mostraFiltri(false);
   $("metrica").innerHTML = Object.entries(METRICHE).map(([k, m]) => `<option value="${k}">${m.nome}</option>`).join("");
-  mappa = new maplibregl.Map({ container: "mappa", center: [9.19, 45.467], zoom: 12,
-    style: { version: 8, glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
-      sources: { osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19, attribution: "&copy; OpenStreetMap" } },
-      layers: [{ id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.7, "raster-brightness-max": 0.6 } }] } });
-  mappa.addControl(new maplibregl.NavigationControl(), "top-right");
+  mappa = L.map("mappa", { zoomControl: false }).setView([45.467, 9.19], 13);
+  L.control.zoom({ position: "topright" }).addTo(mappa);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(mappa);
   const inizio = performance.now();
-  [D] = await Promise.all([caricaDati(), new Promise(ok => mappa.once("load", ok))]);
+  D = await caricaDati();
   const hash = new URLSearchParams(location.hash.slice(1));
   i = D.T - 1;
   const chiesto = D.tempi.findIndex(x => x.s === +hash.get("t"));
@@ -307,25 +319,13 @@ async function main() {
   $("cursore").max = D.T - 1;
   $("giorno").min = D.tempi[0].data; $("giorno").max = D.tempi.at(-1).data;
   $("elenco").innerHTML = D.staz.map(s => `<option value="${esc(s.nome)}">`).join("");
-  creaStrati(); inquadra(); aggiorna();
+  creaMarcatori(); inquadra(); aggiorna();
+  mappa.on("zoomend", disegnaMappa);
   const ult = D.tempi.at(-1);
   $("stato").textContent = `Dal ${D.tempi[0].data} al ${ult.data} ${ult.hm} · ${D.N} stazioni · pronto in ${num((performance.now() - inizio) / 1000)} s`;
   $("qualita").innerHTML = `${num(D.q.righe, 0)} righe<br>${D.q.buchi} istanti mancanti su ${num(D.q.attese, 0)}<br>
     ${num(D.q.mancanti, 0)} coppie stazione-istante assenti<br>${D.q.duplicati} duplicati · ${D.q.negativi} valori negativi<br>
     ${num(D.q.incoerenti, 0)} righe in cui la somma dei tre tipi è diversa dal totale bici (valori lasciati come sono)`;
-
-  const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false });
-  mappa.on("mousemove", "st", e => {
-    const p = e.features[0].properties, v = valore($("metrica").value, p.k);
-    mappa.getCanvas().style.cursor = "pointer";
-    popup.setLngLat(e.features[0].geometry.coordinates).setText(`${D.staz[p.k].nome}: ${num(v)}`).addTo(mappa);
-  });
-  mappa.on("mouseleave", "st", () => { mappa.getCanvas().style.cursor = ""; popup.remove(); });
-  mappa.on("click", "st", e => seleziona(e.features[0].properties.k));
-  mappa.on("click", "gruppi", async e => {
-    const f = e.features[0], z = await mappa.getSource("st").getClusterExpansionZoom(f.properties.cluster_id);
-    mappa.easeTo({ center: f.geometry.coordinates, zoom: z });
-  });
 
   $("cerca").addEventListener("change", e => {
     const t = e.target.value.trim().toLowerCase();
@@ -337,8 +337,7 @@ async function main() {
   $("cerca").addEventListener("input", e => e.target.setCustomValidity(""));
   for (const id of ["metrica", "f-stato", "occ-min", "occ-max"]) $(id).addEventListener("input", aggiorna);
   for (const id of ["s-basso", "s-alto", "f-giorni"]) $(id).addEventListener("change", () => { storico = calcolaStorico(); aggiorna(); });
-  $("f-capacita").onchange = () => mappa.setPaintProperty("st", "circle-radius", raggio());
-  $("f-cluster").onchange = creaStrati;
+  $("f-capacita").onchange = $("f-cluster").onchange = disegnaMappa;
   $("b-tutte").onclick = inquadra;
   $("b-reset").onclick = () => { history.replaceState(null, "", location.pathname); location.reload(); };
   $("b-filtri").onclick = () => mostraFiltri($("filtri").hidden);
@@ -346,7 +345,6 @@ async function main() {
     const chiaro = document.documentElement.dataset.tema !== "chiaro";
     document.documentElement.dataset.tema = chiaro ? "chiaro" : "scuro";
     $("b-tema").textContent = chiaro ? "Tema scuro" : "Tema chiaro";
-    mappa.setPaintProperty("osm", "raster-brightness-max", chiaro ? 1 : 0.6);
   };
   $("b-play").onclick = () => timer ? ferma() : avvia();
   $("velocita").onchange = () => timer && avvia();
