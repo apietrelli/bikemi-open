@@ -12,7 +12,7 @@ async function caricaDati() {
   const url = URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker}");`], { type: "text/javascript" }));
   const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), new Worker(url));
   await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
-  const r = await fetch("data/last_30d.parquet", { cache: "no-cache" });
+  const r = await fetch("https://apietrelli.github.io/bikemi-open/data/last_30d.parquet", { cache: "no-cache" });
   if (!r.ok) throw new Error(`dati non trovati (${r.status})`);
   await db.registerFileBuffer("d.parquet", new Uint8Array(await r.arrayBuffer()));
   const conn = await db.connect();
