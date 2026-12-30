@@ -45,7 +45,7 @@
     </div>
     <p><span id="scelta" class="muted"></span> <button id="tutte" hidden>Torna a tutte le stazioni</button></p>
     <div class="card sotto"><h2 id="t-heat"></h2><div class="tabella"><div id="g-heat" style="min-width:620px"></div></div>
-      <div class="muted">Colore più scuro = valore più alto. Ignora i filtri giorni e fascia.</div></div>
+      <div class="muted"><span id="scala-heat"></span> Ignora i filtri giorni e fascia.</div></div>
     <div class="card sotto"><h2 id="t-giorni"></h2><div id="g-giorni"></div></div>
     <div class="card sotto"><h2>Bici in uso (stima), tutta la rete, per ora</h2><div id="g-uso-ore"></div>
       <h2>Bici in uso (stima), media per giorno</h2><div id="g-uso-giorni"></div>
@@ -96,15 +96,15 @@ function colore(p, max) {
 const svg = (W, H, s, nome) => `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${nome}">${s}</svg>`;
 const testoSvg = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
-function linea(id, punti, unita, nome) {
+function linea(id, punti, unita, nome, daZero = true) {
   const W = 1100, H = 220, L = 48, R = 12, B = 22, T = 8;
   if (!punti.length) { $(id).textContent = "Nessun dato per questi filtri."; return; }
-  const max = Math.max(...punti.map(p => p.v), 1);
-  const x = i => L + i * (W - L - R) / Math.max(punti.length - 1, 1), y = v => H - B - (v / max) * (H - B - T);
+  const max = Math.max(...punti.map(p => p.v), 1), min = daZero ? 0 : Math.min(...punti.map(p => p.v));
+  const x = i => L + i * (W - L - R) / Math.max(punti.length - 1, 1), y = v => H - B - ((v - min) / (max - min || 1)) * (H - B - T);
   let s = "";
   for (const f of [0, .5, 1])
-    s += `<line x1="${L}" x2="${W - R}" y1="${y(max * f)}" y2="${y(max * f)}" stroke="var(--grid)"/>`
-       + `<text x="${L - 6}" y="${y(max * f) + 4}" text-anchor="end">${num(max * f)}${unita}</text>`;
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(min + (max - min) * f)}" y2="${y(min + (max - min) * f)}" stroke="var(--grid)"/>`
+       + `<text x="${L - 6}" y="${y(min + (max - min) * f) + 4}" text-anchor="end">${num(min + (max - min) * f)}${unita}</text>`;
   s += `<polyline fill="none" stroke="var(--acc)" stroke-width="2" points="${punti.map((p, i) => `${x(i)},${y(p.v)}`).join(" ")}"/>`;
   punti.forEach((p, i) => {
     s += `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="var(--acc)"><title>${testoSvg(p.x)}: ${num(p.v)}${unita}</title></circle>`;
@@ -115,12 +115,13 @@ function linea(id, punti, unita, nome) {
 
 function heatmap(celle) {
   const L = 36, c = 44, r = 26, nomi = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
-  const max = Math.max(...celle.map(o => o.v), 1);
+  const min = Math.min(...celle.map(o => o.v)), max = Math.max(...celle.map(o => o.v));
   let s = nomi.map((n, i) => `<text x="0" y="${i * r + 17}">${n}</text>`).join("");
   for (let h = 0; h < 24; h++) s += `<text x="${L + h * c + c / 2}" y="${7 * r + 14}" text-anchor="middle">${h}</text>`;
   for (const o of celle)
-    s += `<rect x="${L + o.h * c}" y="${(o.g - 1) * r}" width="${c - 2}" height="${r - 2}" rx="3" fill="${colore(o.v, max)}">`
+    s += `<rect x="${L + o.h * c}" y="${(o.g - 1) * r}" width="${c - 2}" height="${r - 2}" rx="3" fill="${colore(o.v - min, max - min || 1)}">`
        + `<title>${nomi[o.g - 1]} ore ${o.h}: ${num(o.v)}%</title></rect>`;
+  $("scala-heat").textContent = `Dal colore più chiaro (${num(min)}%) al più scuro (${num(max)}%): la scala si adatta ai valori mostrati.`;
   $("g-heat").innerHTML = svg(L + 24 * c, 7 * r + 20, s, "Valori per giorno della settimana e ora");
 }
 
@@ -187,9 +188,9 @@ async function main() {
     $("scelta").textContent = scelta ? `Grafici filtrati su: ${scelta.nome}` : "Clicca una stazione per filtrare i due grafici qui sotto.";
     $("tutte").hidden = !scelta;
     $("t-heat").textContent = `${nomeVista()} per giorno e ora: ${chi}`;
-    $("t-giorni").textContent = `${nomeVista()}, media giornaliera: ${chi}`;
+    $("t-giorni").textContent = `${nomeVista()}, media giornaliera (asse non da zero): ${chi}`;
     heatmap(celle);
-    linea("g-giorni", gg, "%", "Media giornaliera");
+    linea("g-giorni", gg, "%", "Media giornaliera", false);
   }
 
   async function usoRete() {
