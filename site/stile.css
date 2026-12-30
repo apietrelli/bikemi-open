@@ -1,0 +1,29 @@
+  :root{--bg:#f4f4f1;--card:#fff;--ink:#0b0b0b;--muted:#66655f;--grid:#e1e0d9;--acc:#b3261e}
+  @media (prefers-color-scheme:dark){:root{--bg:#0d0d0d;--card:#1a1a19;--ink:#fff;--muted:#a5a49c;--grid:#2c2c2a;--acc:#ef6a62}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:20px}
+  h1{font-size:24px;margin:0} h2{font-size:15px;margin:0 0 10px}
+  .muted{color:var(--muted);font-size:13px}
+  .filtri{display:flex;flex-wrap:wrap;gap:14px;margin:16px 0}
+  .filtri label{font-size:12px;color:var(--muted);display:grid;gap:2px}
+  select,button{font:inherit;padding:6px 10px;background:var(--card);color:var(--ink);border:1px solid var(--grid);border-radius:6px}
+  .card{background:var(--card);border:1px solid var(--grid);border-radius:10px;padding:14px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px}
+  .tiles b{display:block;font-size:28px}
+  .corpo{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+  @media (max-width:800px){.corpo{grid-template-columns:1fr}}
+  #mappa{height:520px;border-radius:8px}
+  .scala{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .scala i{width:140px;height:8px;border-radius:4px;background:linear-gradient(90deg,#fde0dd,#f4877e,#b3261e,#5c0a06)}
+  .lista{max-height:520px;overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--grid)} td+td,th+th{text-align:right}
+  tbody tr,.lista tr{cursor:pointer} .lista tr:hover{background:var(--bg)}
+  .lista button{border:0;padding:0;background:none;text-align:left;cursor:pointer}
+  svg{width:100%;height:auto;display:block} svg text{fill:var(--muted);font-size:11px}
+  .sotto{margin-top:12px}
+  a{color:inherit}
+  .tiles a{font-size:12px;color:var(--muted)}
+  .lista{overflow:auto} .tabella{overflow-x:auto}
+  svg rect:hover,svg circle:hover{stroke:var(--ink)}
