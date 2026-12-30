@@ -153,11 +153,12 @@ function disegnaCalendario() {
   const vuote = (new Date(pieni[0].data + "T12:00:00Z").getUTCDay() + 6) % 7;
   const testo = g => `${nomeGiorno(g.data)}: ${num(g.tot, 0)} prelievi stimati`;
   const scelto = pieni.find(g => g.data === giornoScelto);
-  $("calendario").innerHTML = `<div>Prelievi giorno per giorno</div>
+  const breve = g => `${g.data.slice(8)}/${g.data.slice(5, 7)}: <b>${num(g.tot, 0)}</b>`;
+  $("calendario").innerHTML = `<div>Prelievi giorno per giorno</div><div class="riga-cal">
     <div class="cal">${["L", "", "M", "", "V", "", "D"].map(x => `<span>${x}</span>`).join("")}${"<span></span>".repeat(vuote)}${pieni.map(g =>
       `<button data-g="${g.data}" data-l="${Math.max(1, Math.ceil(4 * (g.tot - min.tot) / (max.tot - min.tot || 1)))}"
         class="${g.a >= primo && g.b <= ultimo ? "" : "fuori"}${g === scelto ? " scelto" : ""}" title="${testo(g)}" aria-label="${testo(g)}"></button>`).join("")}</div>
-    <div>${scelto ? `<b>${testo(scelto)}</b><br>` : ""}Massimo ${testo(max)}<br>Minimo ${testo(min)}<br>Più il colore è acceso, più prelievi</div>`;
+    <div>Max ${breve(max)}<br>Min ${breve(min)}<br>${scelto ? `Scelto ${breve(scelto)}` : "Tocca un giorno"}</div></div>`;
   for (const b of $("calendario").querySelectorAll("[data-g]")) b.onclick = () => {
     const g = pieni.find(x => x.data === b.dataset.g);
     giornoScelto = g.data;

@@ -23,8 +23,14 @@
   #kpi b{display:block;font-size:21px;color:var(--ink)}
   #kpi ol{margin:2px 0 0;padding-left:18px}
   #kpi ol button{border:0;background:none;padding:0;text-align:left;color:var(--ink)}
-  #calendario{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:8px 0 4px;font-size:12px;color:var(--muted)}
-  .cal{display:grid;grid-template-rows:repeat(7,var(--q));grid-auto-flow:column;grid-auto-columns:var(--q);gap:3px;--q:11px}
+  #uso{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:stretch}
+  #kpi{flex:1 1 900px;min-width:0}
+  #calendario{border:1px solid var(--riga);border-radius:8px;padding:5px 8px;font-size:11px;color:var(--muted)}
+  #calendario:empty{display:none}
+  #kpi-nota{flex-basis:100%}
+  .riga-cal{display:flex;gap:10px;align-items:center;margin-top:3px}
+  .riga-cal b{color:var(--ink)}
+  .cal{display:grid;grid-template-rows:repeat(7,var(--q));grid-auto-flow:column;grid-auto-columns:var(--q);gap:2px;--q:8px}
   .cal span{font-size:9px;line-height:var(--q);width:var(--q)}
   .cal button{padding:0;border:0;border-radius:2px;width:var(--q);height:var(--q);background:var(--riga)}
   .cal button[data-l="1"]{background:color-mix(in srgb,var(--acc) 25%,var(--riga))}
@@ -84,6 +90,8 @@
     #kpi b{font-size:18px}
     #kpi-nota{font-size:11px;margin-top:4px}
     .cal{--q:17px}
+    #kpi{flex-basis:100%}
+    #calendario{flex:1}
     .centro{height:62dvh;min-height:380px}
     #legenda{font-size:10px;padding:5px 7px;bottom:22px;max-width:170px;line-height:1.25}
     #legenda i{width:110px;height:7px}
