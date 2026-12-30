@@ -187,9 +187,9 @@ function disegnaMappa() {
 const inquadra = () => mappa.fitBounds(D.staz.map(s => [s.lat, s.lon]), { padding: [30, 30] });
 
 /* ---------- viste ---------- */
-function linea(serie, max, H, corrente) {
+function linea(serie, max, H, corrente, min = 0) {
   // serie: valori o null; i null spezzano la linea (nessuna interpolazione)
-  const x = j => 4 + j * 952 / Math.max(serie.length - 1, 1), y = v => H - 3 - (v / max) * (H - 6);
+  const x = j => 4 + j * 952 / Math.max(serie.length - 1, 1), y = v => H - 3 - ((v - min) / (max - min || 1)) * (H - 6);
   let d = "", penna = false;
   serie.forEach((v, j) => { if (v == null) { penna = false; return; } d += `${penna ? "L" : "M"}${x(j)},${y(v)}`; penna = true; });
   return `<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke"/>`
@@ -221,10 +221,10 @@ function scheda() {
     <div class="barra" role="img" aria-label="Composizione della flotta">${tipi.map(([c, , col]) => `<span style="width:${tot ? 100 * Math.max(val(c, sel, i), 0) / tot : 0}%;background:${col}"></span>`).join("")}</div>
     <div class="muted">${tipi.map(([c, n, col]) => `<span style="color:${col}">■</span> ${n} ${v(c)}`).join(" · ")}</div>
     <h3>Saturazione nel giorno scelto</h3>
-    <svg id="g-giorno" viewBox="0 0 960 180" role="img" aria-label="Saturazione nel giorno; clic per spostare l'istante">${linea(g.v, 100, 180, g.qui)}</svg>
+    <svg id="g-giorno" viewBox="0 0 960 100" preserveAspectRatio="none" style="height:100px;border-bottom:1px solid var(--riga);border-top:1px dashed var(--riga);cursor:pointer" role="img" aria-label="Saturazione nel giorno; clic per spostare l'istante">${linea(g.v, 100, 100, g.qui)}</svg>
     <div class="muted">Scala 0–100%. Clicca per spostarti a quell'ora.</div>
     <h3>Profilo tipico per ora</h3>
-    <svg viewBox="0 0 960 180" role="img" aria-label="Saturazione media per ora">${linea(h.ore, 100, 180, x.ora)}</svg>
+    <svg viewBox="0 0 960 100" preserveAspectRatio="none" style="height:100px;border-bottom:1px solid var(--riga);border-top:1px dashed var(--riga)" role="img" aria-label="Saturazione media per ora">${linea(h.ore, 100, 100, x.ora)}</svg>
     <div class="muted">Media per ora 0–23${$("f-giorni").value ? " nei giorni filtrati" : ""}.</div>
     <h3>Affidabilità (30 giorni)</h3>
     <div class="stat">
@@ -244,14 +244,14 @@ function piede() {
   $("ora").value = i;
   $("cursore").value = i;
   const tot = t => { let n = 0, c = 0; for (let k = 0; k < D.N; k++) if (val("bici", k, t) >= 0) { n += val("bici", k, t); c++; } return c >= 0.98 * D.N ? n : null; };
-  const gr = griglia(tot), max = Math.max(1, ...gr.v.filter(v => v != null));
-  $("rete").innerHTML = linea(gr.v, max, 44, gr.qui);
+  const gr = griglia(tot), noti = gr.v.filter(v => v != null), max = Math.max(1, ...noti), min = noti.length ? Math.min(...noti) : 0;
+  $("rete").innerHTML = linea(gr.v, max, 44, gr.qui, min);
   $("rete").onclick = e => {
     const r = e.currentTarget.getBoundingClientRect(), j = Math.round((e.clientX - r.left) / r.width * (gr.idx.length - 1));
     if (gr.idx[j] != null) { i = gr.idx[j]; aggiorna(); }
   };
   const mancano = gr.v.length - g.length;
-  $("nota-rete").textContent = `Bici disponibili in rete il ${x.data} (asse da 0 a ${num(max, 0)})${mancano ? ` · ${mancano} rilevazioni mancanti, mostrate come interruzioni` : ""}`;
+  $("nota-rete").textContent = `Bici disponibili in rete il ${x.data} (minimo ${num(min, 0)}, massimo ${num(max, 0)}; la linea va dal minimo al massimo)${mancano ? ` · ${mancano} rilevazioni mancanti, mostrate come interruzioni` : ""}`;
 }
 function istante() {
   let bici = 0, posti = 0, vuote = 0, piene = 0, off = 0;
