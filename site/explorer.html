@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="it" data-tema="scuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BikeMi Mobility Explorer</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+  :root{--bg:#0b1526;--sup:#111f36;--ink:#eef3fa;--muted:#98a7bd;--riga:#24344f;--acc:#2ec4c9;--ko:#ff6b5e;--av:#f2b134}
+  [data-tema=chiaro]{--bg:#eef1f5;--sup:#fff;--ink:#101828;--muted:#5b6678;--riga:#d9dee7;--acc:#087f85;--ko:#c0362c;--av:#9a6400}
+  *{box-sizing:border-box}
+  body{margin:0;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+  header,footer{background:var(--sup);padding:8px 12px;border-color:var(--riga);border-style:solid;border-width:0}
+  header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;border-bottom-width:1px}
+  header b{font-size:16px} footer{border-top-width:1px}
+  a{color:var(--acc)} .muted{color:var(--muted);font-size:12px} .spazio{flex:1}
+  button,select,input{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--riga);border-radius:6px;padding:5px 9px}
+  button{cursor:pointer} :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+  button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+  .centro{position:relative;display:flex;min-height:0}
+  aside{width:260px;overflow:auto;background:var(--sup);padding:12px;flex:none}
+  aside.destra{width:330px} aside[hidden]{display:none}
+  aside label{display:grid;gap:3px;margin-bottom:10px;color:var(--muted);font-size:12px}
+  aside label.riga{display:flex;gap:6px;align-items:center}
+  #mappa{flex:1;min-width:0}
+  #legenda{position:absolute;bottom:26px;left:272px;background:var(--sup);border:1px solid var(--riga);border-radius:8px;padding:8px 10px;font-size:12px;pointer-events:none}
+  .senza-sx #legenda{left:12px}
+  #legenda i{display:block;width:180px;height:9px;border-radius:5px;margin:4px 0}
+  .stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+  .stat div{border:1px solid var(--riga);border-radius:8px;padding:7px}
+  .stat b{display:block;font-size:19px}
+  .barra{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--riga);margin:4px 0}
+  h2{font-size:15px;margin:0} h3{font-size:13px;margin:14px 0 4px}
+  svg{display:block;width:100%;height:auto} svg text{fill:var(--muted);font-size:10px}
+  .comandi{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  #cursore{flex:1;min-width:160px;accent-color:var(--acc)}
+  #rete{height:44px;cursor:pointer;margin-top:4px}
+  .maplibregl-popup-content{background:var(--sup);color:var(--ink);font-size:12px}
+  @media (max-width:900px){
+    aside{position:absolute;top:0;bottom:0;left:0;z-index:2;box-shadow:0 0 20px #0008}
+    aside.destra{left:auto;right:0;width:min(330px,100%)}
+    #legenda{left:8px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <button id="b-filtri" aria-pressed="true">Filtri</button>
+  <b>BikeMi Mobility Explorer</b>
+  <span class="muted" id="stato" role="status">Carico i dati…</span>
+  <span class="spazio"></span>
+  <a href="index.html">Dashboard KPI</a>
+  <button id="b-tema">Tema chiaro</button>
+</header>
+<div class="centro" id="centro">
+  <aside id="filtri" aria-label="Filtri">
+    <label>Cerca stazione<input id="cerca" list="elenco" placeholder="Nome o numero"><datalist id="elenco"></datalist></label>
+    <label>Colore della mappa<select id="metrica"></select></label>
+    <label>Stato<select id="f-stato"><option value="">Tutte</option><option value="on">Solo operative</option><option value="off">Solo non operative</option></select></label>
+    <label>Saturazione da <span id="v-min"></span><input type="range" id="occ-min" min="0" max="100" value="0"></label>
+    <label>Saturazione fino a <span id="v-max"></span><input type="range" id="occ-max" min="0" max="100" value="100"></label>
+    <label>Giorni (solo metriche storiche)<select id="f-giorni"><option value="">Tutti</option><option value="fer">Lunedì–venerdì</option><option value="we">Sabato e domenica</option></select></label>
+    <label>Soglia "poche bici" %<input type="number" id="s-basso" min="0" max="100" value="10"></label>
+    <label>Soglia "quasi piena" %<input type="number" id="s-alto" min="0" max="100" value="90"></label>
+    <label class="riga"><input type="checkbox" id="f-capacita">Dimensione per capacità</label>
+    <label class="riga"><input type="checkbox" id="f-cluster" checked>Raggruppa a zoom basso</label>
+    <button id="b-tutte">Inquadra tutte</button>
+    <button id="b-reset">Ripristina</button>
+    <h3>In questo istante</h3>
+    <div class="stat" id="rete-ora"></div>
+    <h3>Qualità dei dati</h3>
+    <div class="muted" id="qualita"></div>
+    <p class="muted">Contiene dati distribuiti da <a href="https://bikemi.com/en/open-data/realtime">BikeMi</a> (NLOD 2.0), modificati. CC BY 4.0. Progetto non affiliato a BikeMi.</p>
+  </aside>
+  <div id="mappa"></div>
+  <div id="legenda" hidden></div>
+  <aside class="destra" id="scheda" aria-label="Dettaglio stazione" hidden></aside>
+</div>
+<footer>
+  <div class="comandi">
+    <button id="b-inizio" title="Torna all'inizio del giorno">⏮</button>
+    <button id="b-prec" title="Rilevazione precedente">◀</button>
+    <button id="b-play">▶ Play</button>
+    <button id="b-succ" title="Rilevazione successiva">▶▏</button>
+    <select id="velocita" aria-label="Velocità"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option><option value="8">8x</option></select>
+    <input type="date" id="giorno" aria-label="Giorno">
+    <select id="ora" aria-label="Ora"></select>
+    <select id="preset" aria-label="Fascia di riproduzione"><option value="0,24">Giornata intera</option><option value="6,12">Mattina</option><option value="12,18">Pomeriggio</option><option value="18,24">Sera</option></select>
+    <input type="range" id="cursore" min="0" value="0" aria-label="Linea del tempo">
+  </div>
+  <svg id="rete" viewBox="0 0 960 44" preserveAspectRatio="none" role="img" aria-label="Bici disponibili in rete nel giorno scelto"></svg>
+  <div class="muted" id="nota-rete"></div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script type="module" src="explorer.js"></script>
+</body>
+</html>
