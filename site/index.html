@@ -23,6 +23,16 @@
   #kpi b{display:block;font-size:21px;color:var(--ink)}
   #kpi ol{margin:2px 0 0;padding-left:18px}
   #kpi ol button{border:0;background:none;padding:0;text-align:left;color:var(--ink)}
+  #calendario{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:8px 0 4px;font-size:12px;color:var(--muted)}
+  .cal{display:grid;grid-template-rows:repeat(7,var(--q));grid-auto-flow:column;grid-auto-columns:var(--q);gap:3px;--q:11px}
+  .cal span{font-size:9px;line-height:var(--q);width:var(--q)}
+  .cal button{padding:0;border:0;border-radius:2px;width:var(--q);height:var(--q);background:var(--riga)}
+  .cal button[data-l="1"]{background:color-mix(in srgb,var(--acc) 25%,var(--riga))}
+  .cal button[data-l="2"]{background:color-mix(in srgb,var(--acc) 50%,var(--riga))}
+  .cal button[data-l="3"]{background:color-mix(in srgb,var(--acc) 75%,var(--riga))}
+  .cal button[data-l="4"]{background:var(--acc)}
+  .cal button.fuori{opacity:.35}
+  .cal button.scelto{outline:2px solid var(--ink)}
   .centro{position:relative;display:flex;min-height:0}
   aside{width:260px;overflow-x:hidden;overflow-y:auto;background:var(--sup);padding:12px;flex:none}
   aside.destra{width:330px} aside[hidden]{display:none}
@@ -73,6 +83,7 @@
     #kpi>div:last-child{grid-column:1/-1}
     #kpi b{font-size:18px}
     #kpi-nota{font-size:11px;margin-top:4px}
+    .cal{--q:17px}
     .centro{height:62dvh;min-height:380px}
     #legenda{font-size:10px;padding:5px 7px;bottom:22px;max-width:170px;line-height:1.25}
     #legenda i{width:110px;height:7px}
@@ -100,6 +111,7 @@
 </header>
 <section id="uso" aria-label="Uso della rete nel periodo">
   <div id="kpi"></div>
+  <div id="calendario"></div>
   <div class="muted" id="kpi-nota"></div>
 </section>
 <div class="centro" id="centro">

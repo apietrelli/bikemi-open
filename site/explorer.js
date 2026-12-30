@@ -134,6 +134,38 @@ function disegnaKpi() {
   $("kpi-nota").innerHTML = `Stime, non noleggi ufficiali: escluse le variazioni di ${SALTO} o più bici in 15 minuti. <a href="metodo.html#prelievi">Come si calcolano</a>.`
     + (p ? ` ▲▼ rispetto ${periodo === "ieri" ? "allo stesso giorno della settimana prima" : "ai 7 giorni precedenti"}.` : "");
 }
+/* ---------- calendario dei prelievi: un quadratino per giorno ---------- */
+let giornate = null, giornoScelto = null;
+const nomeGiorno = d => new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" });
+function calcolaGiornate() {
+  const limiti = new Map();
+  D.tempi.forEach((x, t) => limiti.has(x.data) ? limiti.get(x.data)[1] = t : limiti.set(x.data, [t, t]));
+  return [...limiti].map(([data, [a, b]]) => {
+    const n = b - a + 1, u = usoRete([a, b]), tot = u.alGiorno == null ? null : u.alGiorno * (n - (a === 0)) / 96;
+    return { data, a, b, completo: n >= 90, tot };
+  });
+}
+function disegnaCalendario() {
+  giornate ??= calcolaGiornate();
+  const pieni = giornate.filter(g => g.completo && g.tot != null);
+  if (!pieni.length) return;
+  const max = pieni.reduce((m, g) => g.tot > m.tot ? g : m), min = pieni.reduce((m, g) => g.tot < m.tot ? g : m);
+  const vuote = (new Date(pieni[0].data + "T12:00:00Z").getUTCDay() + 6) % 7;
+  const testo = g => `${nomeGiorno(g.data)}: ${num(g.tot, 0)} prelievi stimati`;
+  const scelto = pieni.find(g => g.data === giornoScelto);
+  $("calendario").innerHTML = `<div>Prelievi giorno per giorno</div>
+    <div class="cal">${["L", "", "M", "", "V", "", "D"].map(x => `<span>${x}</span>`).join("")}${"<span></span>".repeat(vuote)}${pieni.map(g =>
+      `<button data-g="${g.data}" data-l="${Math.max(1, Math.ceil(4 * (g.tot - min.tot) / (max.tot - min.tot || 1)))}"
+        class="${g.a >= primo && g.b <= ultimo ? "" : "fuori"}${g === scelto ? " scelto" : ""}" title="${testo(g)}" aria-label="${testo(g)}"></button>`).join("")}</div>
+    <div>${scelto ? `<b>${testo(scelto)}</b><br>` : ""}Massimo ${testo(max)}<br>Minimo ${testo(min)}<br>Più il colore è acceso, più prelievi</div>`;
+  for (const b of $("calendario").querySelectorAll("[data-g]")) b.onclick = () => {
+    const g = pieni.find(x => x.data === b.dataset.g);
+    giornoScelto = g.data;
+    if (g.a < primo || g.b > ultimo) scegliPeriodo("30");
+    disegnaCalendario();
+    vai(g.a + Math.min(72, g.b - g.a));   // porta la mappa a quel giorno, nel pomeriggio
+  };
+}
 function scegliPeriodo(p) {
   const r = intervallo(p);
   if (!r) return;
@@ -144,7 +176,7 @@ function scegliPeriodo(p) {
   $("cursore").min = primo; $("cursore").max = ultimo;
   $("giorno").min = D.tempi[primo].data; $("giorno").max = D.tempi[ultimo].data;
   storico = calcolaStorico();
-  disegnaKpi(); aggiorna();
+  disegnaKpi(); disegnaCalendario(); aggiorna();
   mappa.invalidateSize();
 }
 const P = (k, t = i) => t * D.N + k;
