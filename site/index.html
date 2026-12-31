@@ -46,7 +46,10 @@
   aside label{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;margin-bottom:10px;color:var(--muted);font-size:12px}
   aside label.riga{display:flex;gap:6px;align-items:center}
   #mappa{flex:1;min-width:0}
-  #legenda{position:absolute;bottom:26px;left:272px;background:var(--sup);border:1px solid var(--riga);border-radius:8px;padding:8px 10px;font-size:12px;pointer-events:none}
+  #legenda{position:absolute;bottom:26px;left:272px;background:var(--sup);border:1px solid var(--riga);border-radius:8px;padding:8px 10px;font-size:12px;z-index:1}
+  #legenda select{pointer-events:auto;font-size:12px;padding:3px 6px;margin-bottom:5px;max-width:180px}
+  #legenda .estremi{display:flex;justify-content:space-between;width:180px}
+  #legenda .voce{display:block} #legenda em{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
   .senza-sx #legenda{left:12px}
   #legenda i{display:block;width:180px;height:9px;border-radius:5px;margin:4px 0}
   .stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
@@ -96,7 +99,9 @@
     .barre{gap:1px}
     .centro{height:62dvh;min-height:380px}
     #legenda{font-size:10px;padding:5px 7px;bottom:22px;max-width:170px;line-height:1.25}
-    #legenda i{width:110px;height:7px}
+    #legenda i,#legenda .estremi{width:110px}
+    #legenda i{height:7px}
+    #legenda select{max-width:140px}
     footer{padding:8px}
     #velocita,#preset,#b-inizio,#nota-rete{display:none}
     footer button,footer select,footer input{padding:8px}
@@ -145,7 +150,7 @@
     <p class="muted">Contiene dati distribuiti da <a href="https://bikemi.com/en/open-data/realtime">BikeMi</a> (NLOD 2.0), modificati. CC BY 4.0. Progetto non affiliato a BikeMi.</p>
   </aside>
   <div id="mappa"></div>
-  <div id="legenda" hidden></div>
+  <div id="legenda" hidden><select id="palette" aria-label="Palette di colori"></select><div id="legenda-testo"></div></div>
   <aside class="destra" id="scheda" aria-label="Dettaglio stazione" hidden></aside>
 </div>
 <footer>
