@@ -9,33 +9,17 @@
 <body>
 <main>
   <h1>Come si calcolano i KPI</h1>
-  <p><a href="kpi.html">Torna alla dashboard KPI</a> · <a href="index.html">Mappa</a></p>
-  <div class="card"><h2>Regole comuni</h2><ul>
-    <li>Ultimi 30 giorni, una rilevazione ogni 15 minuti, ora di Milano.</li>
-    <li>Escluse le rilevazioni di stazioni non installate o che non permettono noleggio o riconsegna (tranne che nella stima delle bici in uso).</li>
-    <li>Esclusa la stazione 1942 (senza nome e sempre vuota).</li>
-    <li>I grafici giornalieri mostrano solo i giorni con almeno 90 rilevazioni su 96.</li>
-    <li>I filtri giorni e fascia valgono per riquadri, mappa e classifica; le eccezioni sono indicate sotto ogni grafico.</li>
-  </ul></div>
-  <div class="card sotto" id="vista"><h2>Stalli liberi e saturazione</h2><p><code>media di (posti liberi ÷ capacità) oppure di (bici presenti ÷ capacità) su tutte le rilevazioni della stazione</code></p><p class="muted">Posti liberi e bici possono non sommare alla capacità (stalli o bici fuori servizio): le due viste non sono esattamente complementari.</p></div>
-  <div class="card sotto" id="vuota"><h2>Tempo senza bici</h2><p><code>rilevazioni con 0 bici ÷ rilevazioni totali, per stazione; il riquadro è la media tra le stazioni</code></p></div>
-  <div class="card sotto" id="piena"><h2>Tempo senza posti</h2><p><code>rilevazioni con 0 posti liberi ÷ rilevazioni totali; media tra le stazioni</code></p></div>
-  <div class="card sotto" id="ebike"><h2>Tempo senza e-bike</h2><p><code>rilevazioni con 0 e-bike (con e senza seggiolino) ÷ rilevazioni totali; media tra le stazioni</code></p></div>
-  <div class="card sotto" id="oltre"><h2>Stazioni critiche</h2><p><code>stazioni in cui il tempo vuota o piena supera il 25%</code></p><p class="muted">La soglia del 25% è una scelta di partenza.</p></div>
-  <div class="card sotto" id="blocchi"><h2>Ore al giorno in blocchi critici</h2><p><code>quota di tempo in blocchi × ore della fascia scelta (24 se tutto il giorno)</code></p><p class="muted">Un blocco è una sequenza di almeno 4 rilevazioni consecutive (circa 1 ora) con stazione vuota o piena. Un buco oltre 20 minuti lo interrompe. "Blocco medio" in classifica è la durata media di questi blocchi; con un filtro orario contano interi i blocchi che toccano la fascia.</p></div>
-  <div class="card sotto" id="trend"><h2>Ultimi 7 giorni contro i precedenti</h2><p><code>% di tempo critico negli ultimi 7 giorni − % nei circa 23 giorni precedenti, in punti percentuali</code></p><p class="muted">Positivo significa peggioramento.</p></div>
-  <div class="card sotto" id="uso"><h2>Bici in uso (stima)</h2><p><code>massimo di bici parcheggiate in rete nel periodo − bici parcheggiate in quel momento</code></p><p class="muted">È una stima: comprende anche bici ritirate per manutenzione o sul furgone di riequilibrio, e si sposta se la flotta cambia. Si scartano le rilevazioni con meno del 98% delle stazioni (rispetto alla mediana).</p></div>
-  <div class="card sotto" id="prelievi"><h2>KPI di utilizzo (mappa)</h2>
+  <p><a href="index.html">Torna alla mappa</a></p>
+  <div class="card" id="prelievi"><h2>Regole di calcolo</h2>
     <p><code>prelievi = bici in meno in una stazione rispetto alla rilevazione di 15 minuti prima, sommate su tutte le stazioni</code></p>
     <ul>
-      <li>Prelievi al giorno: prelievi ÷ giorni di rilevazioni nel periodo.</li>
-      <li>Prelievi per bici: prelievi al giorno ÷ bici presenti in media nelle stazioni.</li>
+      <li>Grafico per giorno: prelievi di ogni giorno completo (almeno 90 rilevazioni su 96); barre più chiare nel weekend.</li>
+      <li>Grafico per ora: prelievi nell'ora (ora di Milano), per il giorno scelto o in media sul periodo.</li>
       <li>Quota e-bike: cali di e-bike ÷ (cali di e-bike + cali di bici tradizionali).</li>
-      <li>Ora di punta: ora del giorno con più prelievi medi.</li>
       <li>Saturazione media: bici ÷ capacità, sulle stazioni operative.</li>
       <li>Top 3 stazioni: più prelievi e riconsegne al giorno.</li>
-      <li>Calendario: prelievi di ogni giorno completo (almeno 90 rilevazioni su 96); colore acceso = più prelievi.</li>
       <li>"Ieri" e "7 giorni" usano solo giorni completi.</li>
+      <li>Esclusa la stazione 1942 (senza nome e sempre vuota).</li>
     </ul>
     <p class="muted">Sono stime, non noleggi ufficiali. Prelievi e riconsegne nello stesso quarto d'ora si annullano, quindi il numero è sottostimato. Le variazioni di 5 o più bici in 15 minuti sono escluse perché probabilmente sono spostamenti del gestore; la soglia è una scelta di partenza. Non si calcolano differenze a cavallo di rilevazioni mancanti o di stazioni non operative. Le festività incidono sui confronti.</p></div>
   <p class="muted">Contiene dati distribuiti da <a href="https://bikemi.com/en/open-data/realtime">BikeMi</a>

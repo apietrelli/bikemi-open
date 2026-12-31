@@ -84,19 +84,16 @@ function intervallo(p, precedente = false) {
 /* ---------- uso della rete: stime dalle variazioni di bici tra rilevazioni consecutive ---------- */
 function usoRete([a, b]) {
   const prel = Array(24).fill(0), quanti = Array(24).fill(0), staz = Array(D.N).fill(0);
-  let tolti = 0, grezzi = 0, ele = 0, mecc = 0, intervalli = 0, bici = 0, cap = 0, rete = 0, nRete = 0;
+  let tolti = 0, ele = 0, mecc = 0, intervalli = 0, bici = 0, cap = 0;
   for (let t = a; t <= b; t++) {
-    let tot = 0, c = 0;
     const consecutivo = t > 0 && D.tempi[t - 1].s === D.tempi[t].s - 1, ora = D.tempi[t].ora;
     if (consecutivo) { intervalli++; quanti[ora]++; }
     for (let k = 0; k < D.N; k++) {
       const ora_ = val("bici", k, t);
-      if (ora_ >= 0) { tot += ora_; c++; }
       if (val("attiva", k, t) !== 1 || ora_ < 0) continue;
       if (val("cap", k, t) > 0) { bici += ora_; cap += val("cap", k, t); }
       if (!consecutivo || val("attiva", k, t - 1) !== 1 || val("bici", k, t - 1) < 0) continue;
       const d = ora_ - val("bici", k, t - 1);
-      if (d < 0) grezzi -= d;
       if (Math.abs(d) >= SALTO) continue;
       if (d < 0) { tolti -= d; prel[ora] -= d; }
       staz[k] += Math.abs(d);
@@ -105,14 +102,12 @@ function usoRete([a, b]) {
       if (de < 0) ele -= de;
       if (dm < 0) mecc -= dm;
     }
-    if (c >= 0.98 * D.N) { rete += tot; nRete++; }
   }
   const giorni = intervalli / 96, alGiorno = giorni ? tolti / giorni : null;
-  const perOra = prel.map((v, h) => quanti[h] ? v / (quanti[h] / 4) : 0), punta = perOra.indexOf(Math.max(...perOra));
-  return { alGiorno, grezzi: giorni ? grezzi / giorni : null,
-    perBici: nRete && alGiorno != null ? alGiorno / (rete / nRete) : null,
+  const perOra = prel.map((v, h) => quanti[h] ? v / (quanti[h] / 4) : null);
+  return { alGiorno, perOra,
     ele: ele + mecc ? 100 * ele / (ele + mecc) : null,
-    punta, inPunta: perOra[punta], saturazione: cap ? 100 * bici / cap : null,
+    saturazione: cap ? 100 * bici / cap : null,
     top: staz.map((v, k) => [giorni ? v / giorni : 0, k]).sort((x, y) => y[0] - x[0]).slice(0, 3) };
 }
 function disegnaKpi() {
@@ -122,19 +117,16 @@ function disegnaKpi() {
     const d = punti ? u[n] - p[n] : 100 * (u[n] - p[n]) / p[n];
     return `<br>${d > 0 ? "▲ +" : d < 0 ? "▼ " : ""}${num(d)}${punti ? " punti" : "%"}`;
   };
-  $("kpi").innerHTML = `<div>Prelievi stimati al giorno<b>${num(u.alGiorno, 0)}</b><span class="sub">senza filtro furgoni: ${num(u.grezzi, 0)}</span>${contro("alGiorno")}</div>
-    <div>Prelievi per bici al giorno<b>${num(u.perBici, 2)}</b><span class="sub">per bici presente in stazione</span>${contro("perBici")}</div>
-    <div>Quota e-bike<b>${num(u.ele)}%</b><span class="sub">dei prelievi</span>${contro("ele", true)}</div>
-    <div>Ora di punta<b>${String(u.punta).padStart(2, "0")}:00</b>${num(u.inPunta, 0)} prelievi l'ora</div>
+  $("kpi").innerHTML = `<div>Quota e-bike<b>${num(u.ele)}%</b><span class="sub">dei prelievi</span>${contro("ele", true)}</div>
     <div>Saturazione media<b>${num(u.saturazione)}%</b><span class="sub">bici ÷ capacità</span>${contro("saturazione", true)}</div>
     <div>Top 3 stazioni (movimenti al giorno)<ol>${u.top.map(([v, k]) => `<li><button data-k="${k}">${esc(D.staz[k].nome)}</button> · ${num(v, 0)}</li>`).join("")}</ol></div>`;
   for (const b of $("kpi").querySelectorAll("[data-k]")) b.onclick = () => seleziona(+b.dataset.k);
   const g = D.tempi[primo].data.split("-").reverse().join("/"), h = D.tempi[ultimo].data.split("-").reverse().join("/");
   $("sel-periodo").textContent = `Periodo: ${NOMI[periodo]}${periodo === "30" ? "" : g === h ? `, ${g}` : `, dal ${g} al ${h}`}`;
-  $("kpi-nota").innerHTML = `Stime, non noleggi ufficiali: escluse le variazioni di ${SALTO} o più bici in 15 minuti. <a href="metodo.html#prelievi">Come si calcolano</a>.`
+  $("kpi-nota").textContent = "Stime, non noleggi ufficiali."
     + (p ? ` ▲▼ rispetto ${periodo === "ieri" ? "allo stesso giorno della settimana prima" : "ai 7 giorni precedenti"}.` : "");
 }
-/* ---------- calendario dei prelievi: un quadratino per giorno ---------- */
+/* ---------- grafici dei prelievi: per giorno e per ora ---------- */
 let giornate = null, giornoScelto = null;
 const nomeGiorno = d => new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" });
 function calcolaGiornate() {
@@ -142,42 +134,58 @@ function calcolaGiornate() {
   D.tempi.forEach((x, t) => limiti.has(x.data) ? limiti.get(x.data)[1] = t : limiti.set(x.data, [t, t]));
   return [...limiti].map(([data, [a, b]]) => {
     const n = b - a + 1, u = usoRete([a, b]), tot = u.alGiorno == null ? null : u.alGiorno * (n - (a === 0)) / 96;
-    return { data, a, b, completo: n >= 90, tot };
+    return { data, a, b, completo: n >= 90, we: D.tempi[a].we, tot, perOra: u.perOra };
   });
 }
-function disegnaCalendario() {
+// colonne: { v, etichetta, testo, classe, chiave }; con chiave la colonna è cliccabile
+function barre(colonne) {
+  const max = Math.max(1, ...colonne.map(c => c.v ?? 0));
+  return `<div class="assi"><div class="scala"><span>${num(max, 0)}</span><span>${num(max / 2, 0)}</span><span>0</span></div>
+    <div class="barre">${colonne.map(c => {
+      const tag = c.chiave ? "button" : "div";
+      return `<${tag} class="${c.classe ?? ""}" ${c.chiave ? `data-g="${c.chiave}"` : ""} title="${c.testo}" aria-label="${c.testo}"><i style="--h:${100 * (c.v ?? 0) / max}%"></i><small>${c.etichetta}</small></${tag}>`;
+    }).join("")}</div></div>`;
+}
+function disegnaGrafici() {
   giornate ??= calcolaGiornate();
   const pieni = giornate.filter(g => g.completo && g.tot != null);
   if (!pieni.length) return;
   const max = pieni.reduce((m, g) => g.tot > m.tot ? g : m), min = pieni.reduce((m, g) => g.tot < m.tot ? g : m);
-  const vuote = (new Date(pieni[0].data + "T12:00:00Z").getUTCDay() + 6) % 7;
-  const testo = g => `${nomeGiorno(g.data)}: ${num(g.tot, 0)} prelievi stimati`;
   const scelto = pieni.find(g => g.data === giornoScelto);
-  const breve = g => `${g.data.slice(8)}/${g.data.slice(5, 7)}: <b>${num(g.tot, 0)}</b>`;
-  $("calendario").innerHTML = `<div>Prelievi giorno per giorno</div><div class="riga-cal">
-    <div class="cal">${["L", "", "M", "", "V", "", "D"].map(x => `<span>${x}</span>`).join("")}${"<span></span>".repeat(vuote)}${pieni.map(g =>
-      `<button data-g="${g.data}" data-l="${Math.max(1, Math.ceil(4 * (g.tot - min.tot) / (max.tot - min.tot || 1)))}"
-        class="${g.a >= primo && g.b <= ultimo ? "" : "fuori"}${g === scelto ? " scelto" : ""}" title="${testo(g)}" aria-label="${testo(g)}"></button>`).join("")}</div>
-    <div>Max ${breve(max)}<br>Min ${breve(min)}<br>${scelto ? `Scelto ${breve(scelto)}` : "Tocca un giorno"}</div></div>`;
-  for (const b of $("calendario").querySelectorAll("[data-g]")) b.onclick = () => {
+  const breve = d => `${d.slice(8)}/${d.slice(5, 7)}`;
+  const nelPeriodo = g => g.a >= primo && g.b <= ultimo;
+  const perGiorno = pieni.map((g, j) => ({ v: g.tot, chiave: g.data, etichetta: (pieni.length - 1 - j) % 7 ? "" : breve(g.data),
+    testo: `${nomeGiorno(g.data)}: ${num(g.tot, 0)} prelievi stimati`,
+    classe: [g.we && "we", !nelPeriodo(g) && "fuori", g === scelto && "scelto"].filter(Boolean).join(" ") }));
+  const ore = scelto ? scelto.perOra : usoRete([primo, ultimo]).perOra;
+  const perOra = ore.map((v, h) => ({ v, etichetta: h % 3 ? "" : h,
+    testo: `ore ${String(h).padStart(2, "0")}: ${num(v, 0)} prelievi stimati` }));
+  const media = periodo === "ieri" ? "ieri" : `media ${NOMI[periodo]}`;
+  $("grafici").innerHTML = `<div class="grafico"><div>Prelievi per giorno · max ${breve(max.data)} <b>${num(max.tot, 0)}</b> · min ${breve(min.data)} <b>${num(min.tot, 0)}</b></div>${barre(perGiorno)}</div>
+    <div class="grafico"><div>Prelievi per ora · ${scelto
+      ? `${nomeGiorno(scelto.data)} <b>${num(scelto.tot, 0)}</b> · <button class="testo" id="b-media">torna alla media</button>`
+      : `${media} · tocca un giorno per vederlo`}</div>${barre(perOra)}</div>`;
+  for (const b of $("grafici").querySelectorAll("[data-g]")) b.onclick = () => {
     const g = pieni.find(x => x.data === b.dataset.g);
     giornoScelto = g.data;
-    if (g.a < primo || g.b > ultimo) scegliPeriodo("30");
-    disegnaCalendario();
+    if (!nelPeriodo(g)) scegliPeriodo("30");
+    disegnaGrafici();
     vai(g.a + Math.min(72, g.b - g.a));   // porta la mappa a quel giorno, nel pomeriggio
   };
+  if (scelto) $("b-media").onclick = () => { giornoScelto = null; disegnaGrafici(); };
 }
 function scegliPeriodo(p) {
   const r = intervallo(p);
   if (!r) return;
   ferma();
   periodo = p; [primo, ultimo] = r;
+  if (giornoScelto && (giornoScelto < D.tempi[primo].data || giornoScelto > D.tempi[ultimo].data)) giornoScelto = null;
   if (i < primo || i > ultimo) i = ultimo;
   for (const b of document.querySelectorAll("[data-periodo]")) b.setAttribute("aria-pressed", b.dataset.periodo === p);
   $("cursore").min = primo; $("cursore").max = ultimo;
   $("giorno").min = D.tempi[primo].data; $("giorno").max = D.tempi[ultimo].data;
   storico = calcolaStorico();
-  disegnaKpi(); disegnaCalendario(); aggiorna();
+  disegnaKpi(); disegnaGrafici(); aggiorna();
   mappa.invalidateSize();
 }
 const P = (k, t = i) => t * D.N + k;
@@ -442,7 +450,7 @@ async function main() {
   const quando = x => `${x.data.split("-").reverse().join("/")} alle ${x.hm}`;
   const giorni = (ult.s - D.tempi[0].s) * STEP / 86400, ore = (Date.now() / 1000 - ult.s * STEP) / 3600;
   $("periodo").innerHTML = `<span class="lungo">· Dati disponibili: ${num(giorni, 0)} giorni, dal ${quando(D.tempi[0])} al ${quando(ult)} (ora di Milano)</span>
-    · <b>Ultimo dato: ${quando(ult)}</b> <span class="lungo">· Aggiornamento una volta al giorno, di norma in mattinata</span>`
+    · <b>Ultimo dato: ${quando(ult)}</b>`
     + (ore > 36 ? ` · <b style="color:var(--av)">⚠ Aggiornamento in ritardo: l'ultimo dato ha ${num(ore, 0)} ore</b>` : "");
   $("qualita").innerHTML = `${num(D.q.righe, 0)} righe<br>${D.q.buchi} istanti mancanti su ${num(D.q.attese, 0)}<br>
     ${num(D.q.mancanti, 0)} coppie stazione-istante assenti<br>${D.q.duplicati} duplicati · ${D.q.negativi} valori negativi<br>
