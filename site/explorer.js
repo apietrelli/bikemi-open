@@ -250,18 +250,36 @@ function calcolaStorico() {
 }
 
 /* ---------- mappa ---------- */
-const SCALA = ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"];   // viridis, leggibile anche con daltonismo
+const VIRIDIS = ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"];   // metriche senza due estremi opposti
+// palette per la saturazione: colori da stazione vuota a stazione piena
+const PALETTE = {
+  rossoblu: { nome: "Rosso / blu", scala: ["#d7191c", "#f98e52", "#f4efd8", "#64a9d3", "#1f4fb4"] },
+  arancioviola: { nome: "Arancio / viola (daltonici)", scala: ["#e66101", "#fdb863", "#f4f4f4", "#a293c4", "#4b1f8a"] },
+  semaforo: { nome: "Rosso / verde / blu", scala: ["#e3201b", "#ffb000", "#1faa4a", "#00a6c8", "#2438c9"] },
+  critiche: { nome: "Solo le critiche", fasce: ["#e3201b", "#d5d9e0", "#1f4fd8"] },
+  viridis: { nome: "Viridis (precedente)", scala: [...VIRIDIS].reverse() }
+};
+const SPENTA = "#4b5563";   // non operativa o dato mancante
+// quanto è piena la stazione (0-100) a partire dal valore mostrato; null se la metrica non è una saturazione
+const PIENEZZA = { liberi: v => 100 - v, occ: v => v, media: v => v };
+function sfumatura(scala, x) {
+  const t = Math.max(0, Math.min(x, 1)) * (scala.length - 1), a = Math.min(Math.floor(t), scala.length - 2), f = t - a;
+  const hex = c => [1, 3, 5].map(j => parseInt(c.slice(j, j + 2), 16));
+  const da = hex(scala[a]), al = hex(scala[a + 1]);
+  return `rgb(${da.map((c, j) => Math.round(c + (al[j] - c) * f)).join(",")})`;
+}
 function massimo(m) {
   if (METRICHE[m].max) return METRICHE[m].max;
   if (m === "variab") return Math.max(5, ...storico.map(s => s.variab ?? 0));
   const a = D.M[m]; let x = 1; for (const v of a) if (v > x) x = v; return x;
 }
-function colore(v, max) {
-  if (v == null) return "#8a94a6";
-  const t = Math.max(0, Math.min(v / max, 1)) * 4, a = Math.min(Math.floor(t), 3), f = t - a;
-  const hex = c => [1, 3, 5].map(j => parseInt(c.slice(j, j + 2), 16));
-  const da = hex(SCALA[a]), al = hex(SCALA[a + 1]);
-  return `rgb(${da.map((c, j) => Math.round(c + (al[j] - c) * f)).join(",")})`;
+function colore(m, v, max) {
+  if (v == null) return SPENTA;
+  const pienezza = PIENEZZA[m];
+  if (!pienezza) return sfumatura(VIRIDIS, v / max);
+  const p = PALETTE[$("palette").value], x = pienezza(v);
+  if (p.fasce) return p.fasce[x < +$("s-basso").value ? 0 : x > +$("s-alto").value ? 2 : 1];
+  return sfumatura(p.scala, x / 100);
 }
 function punti() {
   const m = $("metrica").value, max = massimo(m), stato = $("f-stato").value;
@@ -276,14 +294,22 @@ function punti() {
     // simbolo, per non affidare lo stato al solo colore
     const simbolo = attiva === -1 ? "?" : attiva === 0 ? "×" : val("bici", k, i) === 0 ? "0" : val("posti", k, i) === 0 ? "P"
       : o != null && o < basso ? "↓" : o != null && o > alto ? "↑" : "";
-    out.push({ k, simbolo, colore: attiva === 1 || METRICHE[m].k ? colore(v, max) : "#8a94a6", cap: Math.max(val("cap", k, i), 0) });
+    out.push({ k, simbolo, colore: attiva === 1 || METRICHE[m].k ? colore(m, v, max) : SPENTA, cap: Math.max(val("cap", k, i), 0) });
   });
   return out;
 }
 function disegnaLegenda() {
   const m = $("metrica").value;
   $("legenda").hidden = false;
-  $("legenda").innerHTML = `<b>${METRICHE[m].nome}</b><i style="background:linear-gradient(90deg,${SCALA})"></i>0 – ${num(massimo(m), 0)}
+  const piena = !!PIENEZZA[m], p = PALETTE[$("palette").value];
+  $("palette").hidden = !piena;
+  const striscia = c => `<i style="background:linear-gradient(90deg,${c})"></i>`;
+  let scala;
+  if (!piena) scala = `${striscia(VIRIDIS)}0 – ${num(massimo(m), 0)}`;
+  else if (p.fasce) scala = [["quasi vuota", 0], ["intermedia", 1], ["quasi piena", 2]]
+    .map(([n, j]) => `<span class="voce"><em style="background:${p.fasce[j]}"></em>${n}</span>`).join("");
+  else scala = `${striscia(p.scala)}<span class="estremi"><span>vuota</span><span>piena</span></span>`;
+  $("legenda-testo").innerHTML = `<b>${METRICHE[m].nome}</b><br>${scala}
     <br>0 senza bici · P senza posti<br>↓ poche bici · ↑ quasi piena<br>× non operativa · ? dato mancante`;
 }
 // un marcatore per stazione, aggiornato sul posto: la mappa non viene ridisegnata da zero
@@ -445,6 +471,9 @@ function inizioGiorno() { const g = delGiorno(); vai(g.find(inFascia) ?? g[0]); 
 async function main() {
   if (innerWidth <= 900) mostraFiltri(false);
   $("metrica").innerHTML = Object.entries(METRICHE).map(([k, m]) => `<option value="${k}">${m.nome}</option>`).join("");
+  $("palette").innerHTML = Object.entries(PALETTE).map(([k, p]) => `<option value="${k}">${p.nome}</option>`).join("");
+  try { const s = localStorage.getItem("palette"); if (s in PALETTE) $("palette").value = s; } catch { /* archivio non disponibile */ }
+  $("palette").onchange = () => { try { localStorage.setItem("palette", $("palette").value); } catch { /* come sopra */ } aggiorna(); };
   mappa = L.map("mappa", { zoomControl: false }).setView([45.467, 9.19], 13);
   L.control.zoom({ position: "topright" }).addTo(mappa);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(mappa);
