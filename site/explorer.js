@@ -1,20 +1,40 @@
-import * as duckdb from "https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm";
-
 const $ = id => document.getElementById(id);
 const num = (v, d = 1) => v == null || Number.isNaN(v) ? "–" : v.toLocaleString("it-IT", { maximumFractionDigits: d });
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const STEP = 900;
 const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short" });
 
-/* ---------- dati: una matrice istanti x stazioni, -1 = rilevazione mancante ---------- */
+/* ---------- copia nel browser dei dati già elaborati: se il file non è cambiato si saltano i calcoli ---------- */
+const VERSIONE = 1;   // da aumentare se cambia ciò che elabora() restituisce
+const richiesta = r => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+async function archivio(modo, azione) {
+  const apri = indexedDB.open("bikemi", 1);
+  apri.onupgradeneeded = () => apri.result.createObjectStore("dati");
+  const db = await richiesta(apri);
+  try { return await richiesta(azione(db.transaction("dati", modo).objectStore("dati"))); }
+  finally { db.close(); }
+}
 async function caricaDati() {
+  const r = await fetch("data/last_30d.parquet", { cache: "no-cache" });
+  if (!r.ok) throw new Error(`dati non trovati (${r.status})`);
+  const firma = r.headers.get("etag") || r.headers.get("last-modified");
+  const chiave = firma && `${VERSIONE} ${firma}`;
+  // se l'archivio non è disponibile (navigazione privata, spazio finito) si elabora come sempre
+  const salvati = await archivio("readonly", a => a.get("ultimi")).catch(() => null);
+  if (chiave && salvati?.chiave === chiave) return salvati.dati;
+  const dati = await elabora(new Uint8Array(await r.arrayBuffer()));
+  if (chiave) archivio("readwrite", a => a.put({ chiave, dati }, "ultimi")).catch(e => console.warn("copia locale non salvata", e));
+  return dati;
+}
+
+/* ---------- dati: una matrice istanti x stazioni, -1 = rilevazione mancante ---------- */
+async function elabora(file) {
+  const duckdb = await import("https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm");   // serve solo se il file è nuovo
   const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
   const url = URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker}");`], { type: "text/javascript" }));
   const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), new Worker(url));
   await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
-  const r = await fetch("data/last_30d.parquet", { cache: "no-cache" });
-  if (!r.ok) throw new Error(`dati non trovati (${r.status})`);
-  await db.registerFileBuffer("d.parquet", new Uint8Array(await r.arrayBuffer()));
+  await db.registerFileBuffer("d.parquet", file);
   const conn = await db.connect();
   const q = async sql => (await conn.query(sql)).toArray().map(x => x.toJSON());
   await conn.query("INSTALL icu; LOAD icu;");   // serve per i timestamp con fuso orario
