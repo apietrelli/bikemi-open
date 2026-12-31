@@ -18,27 +18,28 @@
   button{cursor:pointer} :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
   button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
   #uso{background:var(--sup);border-bottom:1px solid var(--riga);padding:8px 12px}
-  #kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.8fr);gap:8px}
-  #kpi>div{border:1px solid var(--riga);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--muted)}
+  #uso{background:var(--sup);border-bottom:1px solid var(--riga);padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+  #kpi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:8px;flex:1 1 440px;min-width:0}
+  #kpi>div,.grafico{border:1px solid var(--riga);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--muted)}
   #kpi b{display:block;font-size:21px;color:var(--ink)}
   #kpi ol{margin:2px 0 0;padding-left:18px}
   #kpi ol button{border:0;background:none;padding:0;text-align:left;color:var(--ink)}
-  #uso{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:stretch}
-  #kpi{flex:1 1 900px;min-width:0}
-  #calendario{border:1px solid var(--riga);border-radius:8px;padding:5px 8px;font-size:11px;color:var(--muted)}
-  #calendario:empty{display:none}
+  #grafici{display:flex;flex-wrap:wrap;gap:8px;flex:2 1 640px;min-width:0}
+  #grafici:empty{display:none}
+  .grafico{flex:1 1 300px;min-width:0}
+  .grafico b{color:var(--ink)}
+  .grafico button.testo{border:0;background:none;padding:0;color:var(--acc)}
+  .assi{display:flex;gap:4px;margin-top:4px;font-size:10px}
+  .scala{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;height:64px;width:30px}
+  .barre{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px}
+  .barre>*{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0;border:0;border-radius:0;background:none;color:var(--muted);font-size:10px;min-width:0}
+  .barre i{display:block;width:100%;height:64px;position:relative;border-bottom:1px solid var(--riga)}
+  .barre i::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--h);background:var(--acc);border-radius:2px 2px 0 0}
+  .barre .we i::after{opacity:.5}
+  .barre .fuori i::after{opacity:.2}
+  .barre .scelto i::after{background:var(--av);opacity:1}
+  .barre small{height:14px;font-size:10px;white-space:nowrap;overflow:visible}
   #kpi-nota{flex-basis:100%}
-  .riga-cal{display:flex;gap:10px;align-items:center;margin-top:3px}
-  .riga-cal b{color:var(--ink)}
-  .cal{display:grid;grid-template-rows:repeat(7,var(--q));grid-auto-flow:column;grid-auto-columns:var(--q);gap:2px;--q:8px}
-  .cal span{font-size:9px;line-height:var(--q);width:var(--q)}
-  .cal button{padding:0;border:0;border-radius:2px;width:var(--q);height:var(--q);background:var(--riga)}
-  .cal button[data-l="1"]{background:color-mix(in srgb,var(--acc) 25%,var(--riga))}
-  .cal button[data-l="2"]{background:color-mix(in srgb,var(--acc) 50%,var(--riga))}
-  .cal button[data-l="3"]{background:color-mix(in srgb,var(--acc) 75%,var(--riga))}
-  .cal button[data-l="4"]{background:var(--acc)}
-  .cal button.fuori{opacity:.35}
-  .cal button.scelto{outline:2px solid var(--ink)}
   .centro{position:relative;display:flex;min-height:0}
   aside{width:260px;overflow-x:hidden;overflow-y:auto;background:var(--sup);padding:12px;flex:none}
   aside.destra{width:330px} aside[hidden]{display:none}
@@ -64,9 +65,6 @@
   .st.sel{border:4px solid var(--acc)}
   .gr{display:grid;place-items:center;border-radius:50%;background:#2a3f63;border:2px solid var(--acc);color:#fff;font:600 11px system-ui}
   @media (max-width:900px){
-    #kpi{display:flex;overflow-x:auto}
-    #kpi>div{flex:0 0 150px}
-    #kpi>div:last-child{flex-basis:250px}
     aside{position:absolute;top:0;bottom:0;left:0;z-index:2;box-shadow:0 0 20px #0008}
     aside.destra{left:auto;right:0;width:min(330px,100%)}
     #legenda{left:8px}
@@ -83,15 +81,14 @@
     [role=group][aria-label=Periodo]{order:1;flex-basis:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
     header>div{order:2}
     #uso{padding:6px 8px}
-    #kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;overflow:visible}
+    #kpi{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;flex-basis:100%}
     #kpi>div{padding:4px 6px;font-size:11px;line-height:1.25}
-    #kpi>div:nth-child(5){grid-column:span 2}
     #kpi>div:last-child{grid-column:1/-1}
     #kpi b{font-size:18px}
     #kpi-nota{font-size:11px;margin-top:4px}
-    .cal{--q:17px}
-    #kpi{flex-basis:100%}
-    #calendario{flex:1}
+    #grafici{flex-basis:100%}
+    .grafico{flex-basis:100%}
+    .barre{gap:1px}
     .centro{height:62dvh;min-height:380px}
     #legenda{font-size:10px;padding:5px 7px;bottom:22px;max-width:170px;line-height:1.25}
     #legenda i{width:110px;height:7px}
@@ -113,13 +110,13 @@
     <button data-periodo="30" aria-pressed="true">30 giorni</button>
   </span>
   <span class="spazio"></span>
-  <a href="kpi.html">Dashboard KPI</a>
+  <a href="metodo.html">Come si calcolano<span class="lungo"> i KPI</span></a>
   <button id="b-tema">Tema chiaro</button>
-  <div style="flex-basis:100%"><b id="sel-periodo"></b> <span id="periodo">Aggiornamento: una volta al giorno.</span></div>
+  <div style="flex-basis:100%"><b id="sel-periodo"></b> <span id="periodo"></span></div>
 </header>
 <section id="uso" aria-label="Uso della rete nel periodo">
   <div id="kpi"></div>
-  <div id="calendario"></div>
+  <div id="grafici"></div>
   <div class="muted" id="kpi-nota"></div>
 </section>
 <div class="centro" id="centro">
