@@ -13,6 +13,7 @@ Data files are attached to the [Releases](../../releases).
 | `data-YYYY-MM` | `bikemi_YYYY-MM.parquet` | Raw 15-minute snapshots, one file per month |
 | `data-latest` | `bikemi_hourly.parquet` | Hourly aggregate per station, full history |
 | `data-latest` | `bikemi_stations.csv` | Station list |
+| `archivio` | `archivio.json` | Daily and station-month pickups (Europe/Rome) for year-on-year comparison |
  
 A web dashboard is planned.
  

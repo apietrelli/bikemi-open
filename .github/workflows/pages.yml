@@ -33,6 +33,9 @@ jobs:
           mkdir -p site/data
           curl -fL --retry 3 -o site/data/last_30d.parquet \
             "https://github.com/${GITHUB_REPOSITORY}/releases/download/last-30d/last_30d.parquet"
+          curl -fL --retry 3 -o site/data/archivio.json \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/download/archivio/archivio.json" \
+            || echo "WARN: archivio.json non ancora disponibile"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

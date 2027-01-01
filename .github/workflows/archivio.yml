@@ -1,0 +1,38 @@
+name: Archivio (confronto annuale)
+
+# Calcola archivio.json dai Parquet mensili, lo carica nella release "archivio"
+# e rilancia la pubblicazione del sito.
+on:
+  schedule:
+    - cron: "17 5 2,8 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: archivio
+  cancel-in-progress: false
+
+jobs:
+  genera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "duckdb>=1.1" pytz tzdata
+      - name: Genera archivio.json
+        run: python scripts/genera_archivio.py --out archivio.json
+      - name: Carica nella release
+        run: |
+          gh release view archivio >/dev/null 2>&1 || \
+            gh release create archivio --title "Archivio" --notes "Aggregati per il confronto annuale (CC BY 4.0, dati BikeMi NLOD 2.0)." --latest=false
+          gh release upload archivio archivio.json --clobber
+      - name: Ripubblica il sito
+        run: gh workflow run pages.yml --ref main
