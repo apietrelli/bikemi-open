@@ -9,7 +9,7 @@
 <body>
 <main>
   <h1>Come si calcolano i KPI</h1>
-  <p><a href="index.html">Torna alla mappa</a></p>
+  <p><a href="index.html">Torna alla mappa</a> · <a href="archivio.html">Archivio annuale</a></p>
   <div class="card" id="prelievi"><h2>Regole di calcolo</h2>
     <p><code>prelievi = bici in meno in una stazione rispetto alla rilevazione di 15 minuti prima, sommate su tutte le stazioni</code></p>
     <ul>
@@ -22,6 +22,19 @@
       <li>Esclusa la stazione 1942 (senza nome e sempre vuota).</li>
     </ul>
     <p class="muted">Sono stime, non noleggi ufficiali. Prelievi e riconsegne nello stesso quarto d'ora si annullano, quindi il numero è sottostimato. Le variazioni di 5 o più bici in 15 minuti sono escluse perché probabilmente sono spostamenti del gestore; la soglia è una scelta di partenza. Non si calcolano differenze a cavallo di rilevazioni mancanti o di stazioni non operative. Le festività incidono sui confronti.</p></div>
+  <div class="card sotto" id="archivio"><h2>Archivio annuale</h2>
+    <p>Confronta due anni sui mesi scelti. Uno "scambio" è un prelievo stimato, con le stesse regole qui sopra su stazioni operative, salti di 5 o più bici e stazione 1942.</p>
+    <ul>
+      <li>Rilevazioni: ognuna è assegnata al quarto d'ora più vicino (prima di metà aprile 2026 quella dell'ora piena arrivava spesso in anticipo). Giorni e mesi in ora di Milano.</li>
+      <li>Giorni: contano quelli con almeno 72 rilevazioni su 96; i prelievi sono riportati a 96.</li>
+      <li>Media al giorno: totale dei prelievi dei giorni validi ÷ numero di giorni. Totali e cumulato sono somme degli stessi giorni.</li>
+      <li>Variazione %: secondo anno rispetto al primo, sugli stessi mesi.</li>
+      <li>Trimestri: solo i mesi selezionati; con meno di tre mesi il trimestre è parziale (*).</li>
+      <li>Feriali, weekend, festivi: i festivi non entrano in feriali e weekend. Festivi: 1/1, 6/1, Pasqua, Pasquetta, 25/4, 1/5, 2/6, 15/8, 1/11, 7/12, 8/12, 25/12, 26/12 e, dal 2026, 4/10.</li>
+      <li>Calendario della differenza: confronta la stessa settimana dell'anno e lo stesso giorno della settimana, non la stessa data.</li>
+      <li>Mappa: prelievi al giorno per stazione sui mesi scelti; in crescita oltre +10%, in calo oltre −10%. Escluse le stazioni spostate di 100 m o più, con meno di 3 prelievi al giorno nel primo anno o con pochi dati (meno di 1.500 intervalli validi per mese scelto).</li>
+    </ul>
+    <p class="muted">Misura l'uso osservato, non la domanda: una stazione spesso senza bici può registrare meno prelievi.</p></div>
   <p class="muted">Contiene dati distribuiti da <a href="https://bikemi.com/en/open-data/realtime">BikeMi</a>
   con licenza NLOD 2.0, modificati (convertiti in Parquet e aggregati). CC BY 4.0.
   Progetto personale non affiliato a BikeMi.</p>
