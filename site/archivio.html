@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="it" data-tema="scuro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BikeMi: archivio annuale</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--bg:#0b1526;--sup:#111f36;--ink:#eef3fa;--muted:#98a7bd;--riga:#24344f;--acc:#2ec4c9;--prima:#f2b134;--su:#2ec4c9;--giu:#ff6b5e}
+[data-tema=chiaro]{--bg:#eef1f5;--sup:#fff;--ink:#101828;--muted:#5b6678;--riga:#d9dee7;--acc:#087f85;--prima:#9a6400}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:12px}h1{font-size:20px;margin:0}h2{font-size:14px;margin:0 0 6px}
+.muted{color:var(--muted);font-size:12px}
+button{font:inherit;background:var(--sup);color:var(--ink);border:1px solid var(--riga);border-radius:6px;padding:6px 10px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}button:disabled{opacity:.35;cursor:default}
+#mesi{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.griglia{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:10px}
+#kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px}
+.card{background:var(--sup);border:1px solid var(--riga);border-radius:8px;padding:10px;min-width:0}
+.card b.n{display:block;font-size:24px}.intera{grid-column:1/-1}
+svg:not(.leaflet-zoom-animated):not(.leaflet-attribution-flag){width:100%;height:auto;display:block}svg text{fill:var(--muted);font-size:10px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+td,th{padding:5px 3px;border-bottom:1px solid var(--riga);text-align:right}td:first-child,th:first-child{text-align:left}
+#mappa{height:min(70vh,520px);border-radius:8px;margin:8px 0;background:var(--bg);isolation:isolate}.leaflet-container{background:var(--bg)}
+#cal{overflow-x:auto}#cal svg{min-width:640px}#cal rect{cursor:pointer}
+.la{color:var(--prima)}.lb{color:var(--acc)}
+select{font:inherit;background:var(--sup);color:var(--ink);border:1px solid var(--riga);border-radius:6px;padding:6px}a{color:var(--acc)}
+</style></head><body><main>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><h1>BikeMi · Archivio</h1><select id="coppia" aria-label="Anni a confronto"></select><span style="flex:1"></span><a href="index.html">Mappa</a><button id="tema">Tema chiaro</button></div>
+<div class="muted">Scambi = prelievi stimati dalle variazioni tra rilevazioni (esclusi salti di 5+ bici). <a href="metodo.html#archivio">Come si calcolano</a> <span id="legenda-anni"></span></div>
+<div class="muted" id="stato" role="status">Carico i dati…</div>
+<div id="mesi"></div>
+<div id="kpi"></div>
+<div class="griglia">
+<div class="card intera"><h2>Trend: scambi medi al giorno, mese per mese</h2><div id="trend"></div></div>
+<div class="card intera"><h2>Calendario dei giorni</h2><div id="cal"></div><div id="info" class="muted">Tocca un quadratino per i numeri del giorno.</div></div>
+<div class="card intera"><h2>Stazioni: dove cambia l'uso</h2><div id="sint" class="muted"></div><div id="mappa"></div>
+<div class="muted"><span style="color:var(--su)">●</span> oltre +10% <span style="color:#8a94a6">●</span> stabile <span style="color:var(--giu)">●</span> oltre −10% · cerchio più grande = più prelievi nel 2026</div><div class="griglia" id="classifiche"></div></div>
+<div class="card"><h2>Scambi cumulati</h2><div id="cum"></div></div>
+<div class="card"><h2>Trimestri: media al giorno</h2><div id="trim"></div></div>
+<div class="card"><h2>Feriali: media al giorno</h2><div id="feriale"></div></div>
+<div class="card"><h2>Weekend: media al giorno</h2><div id="weekend"></div></div>
+<div class="card"><h2>Festivi: media al giorno</h2><div id="festivo"></div><div class="muted">Solo i mesi con almeno una festività.</div></div>
+<div class="card"><h2>Festività</h2><div id="feste"></div></div>
+<div class="card intera"><h2>I numeri, mese per mese</h2><div id="tab"></div></div>
+</div>
+<p class="muted">Contiene dati distribuiti da <a href="https://bikemi.com/en/open-data/realtime">BikeMi</a> (NLOD 2.0), modificati. CC BY 4.0. Progetto personale non affiliato. Il 2025 parte dal 3 gennaio. I giorni festivi non entrano in feriali e weekend; il 4 ottobre è festivo dal 2026. <span id="aggiornato"></span></p>
+</main><script type="module" src="archivio.js"></script>
+</body></html>
